@@ -204,12 +204,26 @@ export function useToast() {
   return { show: setMsg, node };
 }
 
-export function CopyButton({ text, label, className = "btn btn-sm", onCopied }: { text: string; label?: string; className?: string; onCopied?: () => void }) {
+export function CopyButton({
+  text,
+  label,
+  className = "btn btn-sm",
+  onCopied,
+  ariaLabel,
+}: {
+  text: string;
+  label?: string;
+  className?: string;
+  onCopied?: () => void;
+  ariaLabel?: string;
+}) {
   const t = useTranslations("common");
   const [done, setDone] = useState(false);
   return (
     <button
       className={className}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -220,7 +234,7 @@ export function CopyButton({ text, label, className = "btn btn-sm", onCopied }: 
       }}
     >
       {done ? <Check className="size-4" strokeWidth={3} /> : <Copy className="size-4" strokeWidth={2.5} />}
-      {done ? t("copied") : (label ?? t("copyLink"))}
+      {done ? (label === "" ? null : t("copied")) : (label ?? t("copyLink"))}
     </button>
   );
 }

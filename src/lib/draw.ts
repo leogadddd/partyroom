@@ -12,7 +12,11 @@ function allowedMap(ids: string[], rules: Rule[]) {
     if (r.both) banned.add(`${r.b}>${r.a}`);
   }
   const allowed = new Map<string, string[]>();
-  for (const g of ids) allowed.set(g, ids.filter((r) => r !== g && !banned.has(`${g}>${r}`)));
+  for (const g of ids)
+    allowed.set(
+      g,
+      ids.filter((r) => r !== g && !banned.has(`${g}>${r}`)),
+    );
   return allowed;
 }
 
@@ -78,21 +82,30 @@ export function drawNames(ids: string[], rules: Rule[]) {
   return oneCircle(ids, allowed) ?? anyAssignment(ids, allowed);
 }
 
-/** Human-readable reasons the draw can't happen. Empty array = OK to draw. */
-export function drawProblems(players: { id: string; name: string }[], rules: Rule[]) {
+export type DrawIssue = { code: "too_few"; count: number } | { code: "cant_give" | "cant_receive"; name: string } | { code: "no_pairing" };
+
+/** Reasons the draw can't happen, as codes for translated messages. Empty array = OK to draw. */
+export function drawIssues(players: { id: string; name: string }[], rules: Rule[]): DrawIssue[] {
   const ids = players.map((p) => p.id);
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "?";
-  if (ids.length < 3) return [`You need at least 3 players to draw. You have ${ids.length}.`];
+  if (ids.length < 3) return [{ code: "too_few", count: ids.length }];
   const allowed = allowedMap(ids, rules);
-  const problems: string[] = [];
-  for (const g of ids) {
-    if (allowed.get(g)!.length === 0) problems.push(`Too many rules on ${name(g)}: they can't give to anyone.`);
-  }
-  for (const r of ids) {
-    if (!ids.some((g) => allowed.get(g)!.includes(r))) problems.push(`Too many rules on ${name(r)}: nobody can give to them.`);
-  }
-  if (problems.length === 0 && !anyAssignment(ids, allowed)) {
-    problems.push("These rules leave no way to pair everyone. Try removing a rule.");
-  }
-  return problems;
+  const issues: DrawIssue[] = [];
+  for (const g of ids) if (allowed.get(g)!.length === 0) issues.push({ code: "cant_give", name: name(g) });
+  for (const r of ids) if (!ids.some((g) => allowed.get(g)!.includes(r))) issues.push({ code: "cant_receive", name: name(r) });
+  if (issues.length === 0 && !anyAssignment(ids, allowed)) issues.push({ code: "no_pairing" });
+  return issues;
+}
+
+/** English reasons, used by the design mockups. */
+export function drawProblems(players: { id: string; name: string }[], rules: Rule[]) {
+  return drawIssues(players, rules).map((i) =>
+    i.code === "too_few"
+      ? `You need at least 3 players to draw. You have ${i.count}.`
+      : i.code === "cant_give"
+        ? `Too many rules on ${i.name}: they can't give to anyone.`
+        : i.code === "cant_receive"
+          ? `Too many rules on ${i.name}: nobody can give to them.`
+          : "These rules leave no way to pair everyone. Try removing a rule.",
+  );
 }

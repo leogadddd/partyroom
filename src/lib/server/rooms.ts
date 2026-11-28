@@ -1,7 +1,8 @@
 import "server-only";
-import { isAvatarId } from "@/lib/avatar-ids";
+import { AVATAR_IDS, isAvatarId } from "@/lib/avatar-ids";
+import { CURRENCIES, isIsoDate, LIMITS } from "@/lib/santa";
 import { normalizeCode, randomCode } from "@/lib/codes";
-import type { HostView, PlayerView, PublicRoom, RoomSettings } from "@/lib/types";
+import type { HostRule, HostView, PlayerView, PublicRoom, RoomSettings } from "@/lib/types";
 import { db, pingRoom } from "./db";
 import { hashToken, hostUnsealer, makeRoomKeys, newToken, sealToRoom } from "./tokens";
 
@@ -21,8 +22,11 @@ export class AppError extends Error {
 
 export function cleanName(input: unknown) {
   if (typeof input !== "string") throw new AppError("name_required", 400);
-   
-  const name = input.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+
+  const name = input
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!name) throw new AppError("name_required", 400);
   if ([...name].length > 20) throw new AppError("name_too_long", 400);
   return { name, key: name.toLocaleLowerCase("en") };
@@ -92,16 +96,18 @@ export async function createRoom(input: { game?: unknown; eventName?: unknown; h
   let playerToken: string | null = null;
   if (host) {
     playerToken = newToken();
-    const { error } = await db().from("players").insert({
-      room_id: room.id,
-      name: host.name,
-      name_key: host.key,
-      avatar: host.avatar,
-      token_hash: hashToken(playerToken),
-      token_enc: sealToRoom(keys.pub, playerToken),
-      is_host: true,
-      link_sent: true,
-    });
+    const { error } = await db()
+      .from("players")
+      .insert({
+        room_id: room.id,
+        name: host.name,
+        name_key: host.key,
+        avatar: host.avatar,
+        token_hash: hashToken(playerToken),
+        token_enc: sealToRoom(keys.pub, playerToken),
+        is_host: true,
+        link_sent: true,
+      });
     if (error) {
       await db().from("rooms").delete().eq("id", room.id);
       throw error;
@@ -211,7 +217,7 @@ async function roomByHostToken(token: string) {
 
 export async function getHostView(hostToken: string): Promise<HostView> {
   const room = await roomByHostToken(hostToken);
-  const players = await playersOf(room.id);
+  const [players, rules] = await Promise.all([playersOf(room.id), rulesOf(room.id)]);
   let unseal: ((s: string) => string) | null = null;
   try {
     unseal = hostUnsealer(hostToken, room.host_priv_enc);
@@ -226,6 +232,7 @@ export async function getHostView(hostToken: string): Promise<HostView> {
       // Host can re-share links but never sees matches.
       linkToken: unseal ? safeOpen(unseal, p.token_enc) : null,
     })),
+    rules,
   };
 }
 
@@ -266,3 +273,173 @@ export async function hostRemovePlayer(hostToken: string, playerId: string) {
   await pingRoom(room.id, "removed");
 }
 
+/* ---------- Secret Santa setup (lobby) ---------- */
+
+const lobbyOnly = (room: RoomRow) => {
+  if (room.status !== "lobby") throw new AppError("room_closed", 409);
+};
+
+function cleanText(input: unknown, max: number, code: string) {
+  if (input === null || input === undefined) return null;
+  if (typeof input !== "string") throw new AppError(code, 400);
+  const s = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
+  if ([...s].length > max) throw new AppError(code, 400);
+  return s || null;
+}
+
+/**
+ * Update room settings. Event name and "host plays" lock at the draw; budget,
+ * dates and the note stay editable afterwards (PRD).
+ */
+export async function hostUpdateSettings(
+  hostToken: string,
+  input: { eventName?: unknown; budget?: unknown; wishlistDue?: unknown; exchangeDate?: unknown; note?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown },
+) {
+  const room = await roomByHostToken(hostToken);
+  const next: RoomSettings = { ...room.settings };
+
+  if (input.eventName !== undefined && input.eventName !== room.settings.eventName) {
+    lobbyOnly(room);
+    next.eventName = cleanEventName(input.eventName);
+  }
+  if (input.budget !== undefined) {
+    if (input.budget === null) next.budget = null;
+    else {
+      const b = input.budget as { amount?: unknown; currency?: unknown };
+      const amount = Number(b?.amount);
+      if (!Number.isInteger(amount) || amount < 1 || amount > LIMITS.budgetMax) throw new AppError("bad_budget", 400);
+      if (!CURRENCIES.includes(b.currency as (typeof CURRENCIES)[number])) throw new AppError("bad_budget", 400);
+      next.budget = { amount, currency: b.currency as string };
+    }
+  }
+  if (input.wishlistDue !== undefined) {
+    if (input.wishlistDue === null || input.wishlistDue === "") next.wishlistDue = null;
+    else {
+      const t = typeof input.wishlistDue === "string" ? Date.parse(input.wishlistDue) : NaN;
+      if (Number.isNaN(t)) throw new AppError("bad_date", 400);
+      next.wishlistDue = new Date(t).toISOString();
+    }
+  }
+  if (input.exchangeDate !== undefined) {
+    if (input.exchangeDate === null || input.exchangeDate === "") next.exchangeDate = null;
+    else if (typeof input.exchangeDate === "string" && isIsoDate(input.exchangeDate)) next.exchangeDate = input.exchangeDate;
+    else throw new AppError("bad_date", 400);
+  }
+  if (input.note !== undefined) next.note = cleanText(input.note, LIMITS.note, "note_too_long");
+
+  // Turning "I'm playing too" on or off adds or removes the host's own seat.
+  let addHost: { name: string; key: string; avatar: string } | null = null;
+  let removeHost = false;
+  if (typeof input.hostPlays === "boolean" && input.hostPlays !== room.settings.hostPlays) {
+    lobbyOnly(room);
+    next.hostPlays = input.hostPlays;
+    if (input.hostPlays) addHost = { ...cleanName(input.hostName), avatar: avatarOrThrow(input.hostAvatar) };
+    else removeHost = true;
+  }
+
+  if (addHost) {
+    const players = await playersOf(room.id);
+    if (!players.some((p) => p.is_host)) {
+      if (players.length >= MAX_PLAYERS) throw new AppError("room_full", 409);
+      const token = newToken();
+      const { error } = await db()
+        .from("players")
+        .insert({
+          room_id: room.id,
+          name: addHost.name,
+          name_key: addHost.key,
+          avatar: addHost.avatar,
+          token_hash: hashToken(token),
+          token_enc: sealToRoom(room.host_pub, token),
+          is_host: true,
+          link_sent: true,
+        });
+      if (error) {
+        if (error.code === "23505") throw new AppError("name_taken", 409);
+        throw error;
+      }
+    }
+  }
+  if (removeHost) {
+    const { error } = await db().from("players").delete().eq("room_id", room.id).eq("is_host", true);
+    if (error) throw error;
+  }
+
+  const { error } = await db().from("rooms").update({ settings: next }).eq("id", room.id);
+  if (error) throw error;
+  await pingRoom(room.id);
+  return next;
+}
+
+/** Host adds someone by name (no phone, remote family). They get an avatar and their own link. */
+export async function hostAddPlayer(hostToken: string, input: { name?: unknown }) {
+  const room = await roomByHostToken(hostToken);
+  lobbyOnly(room);
+  const { name, key } = cleanName(input.name);
+  const players = await playersOf(room.id);
+  if (players.length >= MAX_PLAYERS) throw new AppError("room_full", 409);
+
+  // Least-used avatar in the room, so hand-added people look distinct.
+  const used = new Map<string, number>(AVATAR_IDS.map((a) => [a, 0]));
+  for (const p of players) used.set(p.avatar, (used.get(p.avatar) ?? 0) + 1);
+  const fewest = Math.min(...used.values());
+  const pool = AVATAR_IDS.filter((a) => used.get(a) === fewest);
+  const avatar = pool[Math.floor(Math.random() * pool.length)];
+
+  const token = newToken();
+  const { data, error } = await db()
+    .from("players")
+    .insert({ room_id: room.id, name, name_key: key, avatar, token_hash: hashToken(token), token_enc: sealToRoom(room.host_pub, token), is_manual: true })
+    .select("id")
+    .single();
+  if (error) {
+    if (error.code === "23505") throw new AppError("name_taken", 409);
+    throw error;
+  }
+  await pingRoom(room.id);
+  return { id: (data as { id: string }).id };
+}
+
+/* ---------- can't-draw rules ---------- */
+
+/** Rules are stored one direction per row; a pair in both directions is shown as one "both ways" rule. */
+async function rulesOf(roomId: string): Promise<HostRule[]> {
+  const { data, error } = await db().from("exclusions").select("giver_id, receiver_id").eq("room_id", roomId);
+  if (error) throw error;
+  const rows = (data as { giver_id: string; receiver_id: string }[]).map((r) => `${r.giver_id}>${r.receiver_id}`);
+  const set = new Set(rows);
+  const out: HostRule[] = [];
+  const seen = new Set<string>();
+  for (const key of rows) {
+    if (seen.has(key)) continue;
+    const [a, b] = key.split(">");
+    const both = set.has(`${b}>${a}`);
+    seen.add(key);
+    if (both) seen.add(`${b}>${a}`);
+    out.push({ a, b, both });
+  }
+  return out;
+}
+
+export async function hostAddRule(hostToken: string, input: { a?: unknown; b?: unknown; both?: unknown }) {
+  const room = await roomByHostToken(hostToken);
+  lobbyOnly(room);
+  const { a, b } = input;
+  if (typeof a !== "string" || typeof b !== "string" || a === b) throw new AppError("bad_rule", 400);
+  const players = await playersOf(room.id);
+  if (!players.some((p) => p.id === a) || !players.some((p) => p.id === b)) throw new AppError("player_not_found", 404);
+  const rows = [{ room_id: room.id, giver_id: a, receiver_id: b }];
+  if (input.both === true) rows.push({ room_id: room.id, giver_id: b, receiver_id: a });
+  const { error } = await db().from("exclusions").upsert(rows, { onConflict: "room_id,giver_id,receiver_id", ignoreDuplicates: true });
+  if (error) throw error;
+  await pingRoom(room.id);
+}
+
+/** Removes the rule between a and b in both directions. */
+export async function hostRemoveRule(hostToken: string, a: string, b: string) {
+  const room = await roomByHostToken(hostToken);
+  lobbyOnly(room);
+  const { error } = await db().from("exclusions").delete().eq("room_id", room.id).or(`and(giver_id.eq.${a},receiver_id.eq.${b}),and(giver_id.eq.${b},receiver_id.eq.${a})`);
+  if (error) throw error;
+  await pingRoom(room.id);
+}

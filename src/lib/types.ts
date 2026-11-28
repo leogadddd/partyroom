@@ -27,6 +27,9 @@ export type PlayerView = { me: PublicPlayer; room: PublicRoom; players: PublicPl
 
 export type HostPlayer = PublicPlayer & { linkSent: boolean; linkToken: string | null };
 
-export type HostView = { room: PublicRoom & { settings: RoomSettings }; players: HostPlayer[] };
+/** A can't-draw rule: a can't draw b (and b can't draw a when both). */
+export type HostRule = { a: string; b: string; both: boolean };
+
+export type HostView = { room: PublicRoom & { settings: RoomSettings }; players: HostPlayer[]; rules: HostRule[] };
 
 export type ApiError = { error: string };

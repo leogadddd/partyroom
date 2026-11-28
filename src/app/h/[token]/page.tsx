@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Hourglass, MoreHorizontal, Pencil, Trash2, Tv, X } from "lucide-react";
+import { Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Trash2, Tv, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
+import { AddPersonSheet, ManualActions, PlayerQrSheet, RuleSheet, RulesSection, SettingsSheet, SettingsSummary } from "@/components/santa/HostSetup";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar, useToast } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useRoomLive } from "@/lib/client/live";
@@ -25,6 +26,9 @@ function HostDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [tv, setTv] = useState(false);
   const [menu, setMenu] = useState<HostPlayer | null>(null);
+  const [sheet, setSheet] = useState<null | "settings" | "add" | "rule">(null);
+  const [qr, setQr] = useState<HostPlayer | null>(null);
+  const ts = useTranslations("setup");
 
   const load = useCallback(async () => {
     const res = await api<HostView>(`/api/h/${token}`);
@@ -61,12 +65,17 @@ function HostDashboard() {
     return <Loading />;
   }
 
-  const { room, players } = view;
+  const { room, players, rules } = view;
   const origin = window.location.origin;
   const joinUrl = `${origin}/j/${room.code}`;
   const hostLink = `${origin}/h/${token}`;
   const me = players.find((p) => p.isHost);
   const lobby = room.status === "lobby";
+  const playerLink = (p: HostPlayer) => (p.linkToken ? `${origin}/p/${p.linkToken}` : "");
+  const setSent = async (p: HostPlayer, linkSent: boolean) => {
+    setView({ ...view, players: players.map((x) => (x.id === p.id ? { ...x, linkSent } : x)) });
+    await api(`/api/h/${token}/players/${p.id}`, { method: "PATCH", body: { linkSent } });
+  };
 
   if (tv) return <TvMode view={view} joinUrl={joinUrl} onExit={() => setTv(false)} />;
 
@@ -75,9 +84,14 @@ function HostDashboard() {
       {toast.node}
       <TopBar
         right={
-          <button className="icon-btn" aria-label={t("tvMode")} onClick={() => setTv(true)}>
-            <Tv className="size-5" strokeWidth={2.5} />
-          </button>
+          <>
+            <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={() => setTv(true)}>
+              <Tv className="size-5" strokeWidth={2.5} />
+            </button>
+            <button className="icon-btn size-10 sm:size-12" aria-label={t("settings")} title={t("settings")} onClick={() => setSheet("settings")}>
+              <Settings2 className="size-5" strokeWidth={2.5} />
+            </button>
+          </>
         }
       />
 
@@ -137,6 +151,10 @@ function HostDashboard() {
             </section>
           </div>
 
+          <div className="mt-4">
+            <SettingsSummary settings={room.settings} onEdit={() => setSheet("settings")} />
+          </div>
+
           <p className="mt-6 hidden rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:block">{t("nextUp")}</p>
         </div>
 
@@ -145,9 +163,16 @@ function HostDashboard() {
             <h2 className="font-display text-2xl font-semibold">
               {t("players")} <span className="text-ink-soft">{players.length}</span>
             </h2>
-            <span className="chip bg-mint">
-              <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="chip hidden bg-mint sm:inline-flex">
+                <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+              </span>
+              {lobby && (
+                <button className="btn btn-sm" onClick={() => setSheet("add")}>
+                  <UserPlus className="size-4" strokeWidth={2.75} /> {ts("addPerson")}
+                </button>
+              )}
+            </div>
           </div>
           {players.length === 0 && <p className="font-semibold text-ink-soft">{t("noPlayers")}</p>}
           <ul className="grid gap-3 md:grid-cols-2">
@@ -159,31 +184,83 @@ function HostDashboard() {
                   initial={{ opacity: 0, y: -12, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, x: 40 }}
-                  className="card flex min-w-0 items-center gap-3 p-3"
+                  className="card min-w-0 p-3"
                 >
-                  <Avatar id={p.avatar} size={52} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                      {p.isHost && (
-                        <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
-                          <Crown className="size-3" /> {tc("host")}
-                        </span>
-                      )}
-                      <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar id={p.avatar} size={52} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                        {p.isHost && (
+                          <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
+                            <Crown className="size-3" /> {tc("host")}
+                          </span>
+                        )}
+                        <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                      </div>
                     </div>
+                    <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
+                      <MoreHorizontal className="size-5" strokeWidth={2.75} />
+                    </button>
                   </div>
-                  <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
-                    <MoreHorizontal className="size-5" strokeWidth={2.75} />
-                  </button>
+                  {p.isManual && p.linkToken && (
+                    <ManualActions
+                      player={p}
+                      eventName={room.eventName}
+                      link={playerLink(p)}
+                      onQr={() => setQr(p)}
+                      onSent={(v) => setSent(p, v)}
+                      onToast={toast.show}
+                      printHref={`/h/${token}/print/${p.id}`}
+                    />
+                  )}
                 </motion.li>
               ))}
             </AnimatePresence>
           </ul>
 
+          <RulesSection token={token} players={players} rules={rules} lobby={lobby} onAddRule={() => setSheet("rule")} onChanged={load} />
+
           <p className="mt-8 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:hidden">{t("nextUp")}</p>
         </div>
       </div>
+
+      <SettingsSheet
+        key={`settings-${sheet === "settings"}`}
+        open={sheet === "settings"}
+        onClose={() => setSheet(null)}
+        token={token}
+        view={view}
+        onSaved={(v) => {
+          setView(v);
+          setSheet(null);
+          toast.show(ts("saved"));
+        }}
+      />
+      <AddPersonSheet
+        key={`add-${sheet === "add"}`}
+        open={sheet === "add"}
+        onClose={() => setSheet(null)}
+        token={token}
+        players={players}
+        onAdded={(name) => {
+          setSheet(null);
+          toast.show(ts("added", { name }));
+          load();
+        }}
+      />
+      <RuleSheet
+        key={`rule-${sheet === "rule"}`}
+        open={sheet === "rule"}
+        onClose={() => setSheet(null)}
+        token={token}
+        players={players}
+        onAdded={() => {
+          setSheet(null);
+          load();
+        }}
+      />
+      <PlayerQrSheet player={qr} link={qr ? playerLink(qr) : ""} onClose={() => setQr(null)} />
 
       <PlayerMenu
         key={menu?.id ?? "none"}

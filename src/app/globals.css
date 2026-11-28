@@ -138,6 +138,21 @@
   .paper {
     background: white;
   }
+  /* Always print in light colours, even when the screen is in dark mode. */
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --color-cream: #fff7ec;
+    --color-white: #ffffff;
+    --color-ink: #231b16;
+    --color-ink-soft: #6b5d53;
+    --color-pink: #fbc9d6;
+    --color-mint: #c9efd8;
+    --color-peach: #ffd5b5;
+  }
+  .print-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
 }
 
 /* ---------- life: idle motion and hover ---------- */
