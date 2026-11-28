@@ -1,0 +1,327 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import { Crown, Hourglass, MoreHorizontal, Pencil, Trash2, Tv, X } from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { QRCodeSVG } from "qrcode.react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { Avatar } from "@/components/avatars";
+import { Loading, RoomEnded } from "@/components/RoomEnded";
+import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar, useToast } from "@/components/ui";
+import { api } from "@/lib/client/api";
+import { useRoomLive } from "@/lib/client/live";
+import { forgetSeat, saveSeat } from "@/lib/client/seats";
+import type { HostPlayer, HostView } from "@/lib/types";
+
+function HostDashboard() {
+  const { token } = useParams<{ token: string }>();
+  const t = useTranslations("host");
+  const tc = useTranslations("common");
+  const te = useTranslations("errors");
+  const toast = useToast();
+  const [view, setView] = useState<HostView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tv, setTv] = useState(false);
+  const [menu, setMenu] = useState<HostPlayer | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await api<HostView>(`/api/h/${token}`);
+    if (res.ok) {
+      setView(res.data);
+      setError(null);
+      const r = res.data.room;
+      saveSeat({ kind: "host", token, code: r.code, eventName: r.eventName, expiresAt: r.expiresAt });
+    } else {
+      setError(res.error);
+      if (res.status === 404 || res.status === 410) forgetSeat(token);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+  useRoomLive(view?.room.id, load);
+
+  if (error === "room_ended") return <RoomEnded />;
+  if (error === "host_not_found" || error === "not_found") return <RoomEnded kind="missing" />;
+  if (!view) {
+    if (error)
+      return (
+        <Phone>
+          <TopBar />
+          <p className="mt-10 rounded-2xl border-[3px] border-ink bg-cherry p-4 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>
+          <button className="btn mt-4 w-full" onClick={load}>
+            {tc("tryAgain")}
+          </button>
+        </Phone>
+      );
+    return <Loading />;
+  }
+
+  const { room, players } = view;
+  const origin = window.location.origin;
+  const joinUrl = `${origin}/j/${room.code}`;
+  const hostLink = `${origin}/h/${token}`;
+  const me = players.find((p) => p.isHost);
+  const lobby = room.status === "lobby";
+
+  if (tv) return <TvMode view={view} joinUrl={joinUrl} onExit={() => setTv(false)} />;
+
+  return (
+    <Phone className="md:max-w-3xl">
+      {toast.node}
+      <TopBar
+        right={
+          <button className="icon-btn" aria-label={t("tvMode")} onClick={() => setTv(true)}>
+            <Tv className="size-5" strokeWidth={2.5} />
+          </button>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className={`chip ${lobby ? "bg-mint" : "bg-lilac"}`}>
+          <span className={`size-2.5 rounded-full ${lobby ? "animate-pulse bg-leaf" : "bg-ink"}`} />
+          {lobby ? t("lobbyOpen") : t("namesDrawn")}
+        </span>
+        <span className="chip">
+          <Hourglass className="size-3.5" /> {tc("roomEnds", { date: new Date(room.expiresAt) })}
+        </span>
+      </div>
+      <h1 className="font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
+
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+        {lobby ? (
+          <section className="card relative flex items-center gap-4 bg-sky p-4">
+            <Sticker className="absolute -top-3 -left-2" tilt={-6}>
+              {t("joinHere")}
+            </Sticker>
+            <div className="shrink-0 rounded-2xl border-[3px] border-ink bg-white p-2">
+              <QRCodeSVG value={joinUrl} size={104} fgColor="#231b16" />
+            </div>
+            <div className="min-w-0">
+              <p className="label">{t("roomCode")}</p>
+              <p className="font-display text-3xl font-bold tracking-wide sm:text-4xl">{room.code}</p>
+              <p className="truncate text-sm font-bold text-ink-soft">{new URL(origin).host}</p>
+            </div>
+          </section>
+        ) : (
+          <section className="card relative overflow-hidden bg-lilac p-5">
+            <Doodle kind="star" color="#ffd43b" className="absolute -top-1 right-3 size-12 rotate-12" />
+            <p className="font-display text-3xl font-bold">{t("namesDrawn")}</p>
+          </section>
+        )}
+
+        <section className="card space-y-3 bg-butter p-4">
+          <div>
+            <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
+            <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
+            <CopyButton text={hostLink} className="btn btn-sm btn-dark mt-2" />
+          </div>
+          {me && me.linkToken && (
+            <div className="flex items-center gap-3 border-t-2 border-dashed border-ink/25 pt-3">
+              <Avatar id={me.avatar} size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
+                <p className="truncate text-sm font-semibold text-ink-soft">{t("yourPlayerLinkHint")}</p>
+              </div>
+              <Link href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
+                {t("open")}
+              </Link>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="mt-8 mb-3 flex items-center justify-between">
+        <h2 className="font-display text-2xl font-semibold">
+          {t("players")} <span className="text-ink-soft">{players.length}</span>
+        </h2>
+        <span className="chip bg-mint">
+          <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+        </span>
+      </div>
+      {players.length === 0 && <p className="font-semibold text-ink-soft">{t("noPlayers")}</p>}
+      <ul className="space-y-3">
+        <AnimatePresence initial={false}>
+          {players.map((p) => (
+            <motion.li
+              key={p.id}
+              layout
+              initial={{ opacity: 0, y: -12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 40 }}
+              className="card flex items-center gap-3 p-3"
+            >
+              <Avatar id={p.avatar} size={52} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                  {p.isHost && (
+                    <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
+                      <Crown className="size-3" /> {tc("host")}
+                    </span>
+                  )}
+                  <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                </div>
+              </div>
+              <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
+                <MoreHorizontal className="size-5" strokeWidth={2.75} />
+              </button>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+
+      <p className="mt-8 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft">{t("nextUp")}</p>
+
+      <PlayerMenu
+        key={menu?.id ?? "none"}
+        player={menu}
+        lobby={lobby}
+        origin={origin}
+        onClose={() => setMenu(null)}
+        onRename={async (p, name) => {
+          const res = await api(`/api/h/${token}/players/${p.id}`, { method: "PATCH", body: { name } });
+          if (!res.ok) return te.has(res.error) ? te(res.error) : te("generic");
+          setMenu(null);
+          toast.show(t("renamed", { name: name.trim() }));
+          load();
+          return null;
+        }}
+        onRemove={async (p) => {
+          if (!window.confirm(t("removeConfirm", { name: p.name }))) return;
+          const res = await api(`/api/h/${token}/players/${p.id}`, { method: "DELETE" });
+          setMenu(null);
+          if (res.ok) toast.show(t("removed", { name: p.name }));
+          load();
+        }}
+      />
+    </Phone>
+  );
+}
+
+function PlayerMenu({
+  player,
+  lobby,
+  origin,
+  onClose,
+  onRename,
+  onRemove,
+}: {
+  player: HostPlayer | null;
+  lobby: boolean;
+  origin: string;
+  onClose: () => void;
+  onRename: (p: HostPlayer, name: string) => Promise<string | null>;
+  onRemove: (p: HostPlayer) => void;
+}) {
+  const t = useTranslations("host");
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(player?.name ?? "");
+  const [err, setErr] = useState<string | null>(null);
+
+  return (
+    <Sheet open={!!player} onClose={onClose} title={player?.name}>
+      {player && (
+        <div className="space-y-3">
+          {player.linkToken && <CopyButton text={`${origin}/p/${player.linkToken}`} label={t("copyTheirLink")} className="btn w-full" />}
+          <p className="px-1 text-sm font-semibold text-ink-soft">{t("reshareNote")}</p>
+          {lobby &&
+            (renaming ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setErr(await onRename(player, name));
+                }}
+              >
+                <input className="input" value={name} maxLength={20} autoFocus onChange={(e) => setName(e.target.value)} aria-label={t("rename")} />
+                {err && <p className="mt-1 text-sm font-bold text-cherry">{err}</p>}
+                <button className="btn btn-primary mt-3 w-full" disabled={!name.trim()}>
+                  {t("renameSave")}
+                </button>
+              </form>
+            ) : (
+              <>
+                <button className="btn w-full" onClick={() => setRenaming(true)}>
+                  <Pencil className="size-4" /> {t("rename")}
+                </button>
+                <button className="btn w-full text-cherry" onClick={() => onRemove(player)}>
+                  <Trash2 className="size-4" /> {t("remove")}
+                </button>
+              </>
+            ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function TvMode({ view, joinUrl, onExit }: { view: HostView; joinUrl: string; onExit: () => void }) {
+  const t = useTranslations("host");
+  const { room, players } = view;
+  return (
+    <main className="relative flex min-h-dvh flex-col p-8 lg:p-12">
+      <button className="icon-btn absolute top-6 right-6 z-10" onClick={onExit} aria-label={t("exitTv")}>
+        <X className="size-5" strokeWidth={2.75} />
+      </button>
+      <div className="flex flex-wrap items-end gap-4 pr-16">
+        <h1 className="font-display text-5xl font-bold lg:text-7xl">{room.eventName}</h1>
+        <Sticker tilt={-5} className="mb-3 text-2xl">
+          {t("secret")}
+        </Sticker>
+      </div>
+      <div className="mt-8 grid flex-1 gap-10 lg:grid-cols-[auto_1fr]">
+        <section className="card flex flex-col items-center justify-center bg-sky p-8 lg:p-10">
+          {room.status === "lobby" ? (
+            <>
+              <div className="rounded-3xl border-[4px] border-ink bg-white p-5">
+                <QRCodeSVG value={joinUrl} size={320} fgColor="#231b16" />
+              </div>
+              <p className="mt-6 text-2xl font-bold text-ink-soft">{t("tvScan", { site: new URL(joinUrl).host })}</p>
+              <p className="font-display text-7xl font-bold tracking-wider lg:text-8xl">{room.code}</p>
+            </>
+          ) : (
+            <div className="text-center">
+              <Doodle kind="star" color="#ffd43b" className="mx-auto size-24" />
+              <p className="font-display text-7xl font-bold">{t("namesDrawn")}</p>
+            </div>
+          )}
+        </section>
+        <section>
+          <p className="mb-5 font-display text-3xl font-semibold">
+            {t("tvCount", { count: players.length })} <span className="font-hand text-ink-soft">{t("andCounting")}</span>
+          </p>
+          <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
+            <AnimatePresence>
+              {players.map((p) => (
+                <motion.div
+                  key={p.id}
+                  layout
+                  initial={{ scale: 0.3, opacity: 0, rotate: -10 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  exit={{ scale: 0.3, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 16 }}
+                  className="flex flex-col items-center"
+                >
+                  <Avatar id={p.avatar} size={120} />
+                  <p className="mt-2 max-w-full truncate font-display text-2xl font-semibold">{p.name}</p>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export default function HostPage() {
+  return (
+    <Suspense>
+      <HostDashboard />
+    </Suspense>
+  );
+}

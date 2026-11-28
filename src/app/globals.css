@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-cream: #fff7ec;
+  --color-cream-deep: #fbe9d3;
+  --color-ink: #231b16;
+  --color-ink-soft: #6b5d53;
+  --color-pink: #fbc9d6;
+  --color-lilac: #dccbfb;
+  --color-sky: #c3e3fb;
+  --color-mint: #c9efd8;
+  --color-butter: #ffe9a6;
+  --color-peach: #ffd5b5;
+  --color-orange: #ff962e;
+  --color-orange-deep: #e97c12;
+  --color-blue: #4169f0;
+  --color-sun: #ffd43b;
+  --color-cherry: #f0475b;
+  --color-leaf: #2fa36b;
+
+  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-hand: var(--font-gochi), "Comic Sans MS", cursive;
+
+  --shadow-pop-sm: 2px 2px 0 0 #231b16;
+  --shadow-pop: 4px 4px 0 0 #231b16;
+  --shadow-pop-lg: 6px 6px 0 0 #231b16;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .card {
+    @apply rounded-[22px] border-[3px] border-ink bg-white shadow-pop;
+  }
+  .tile {
+    @apply rounded-[22px] border-[3px] border-ink shadow-pop;
+  }
+  .btn {
+    @apply inline-flex h-14 select-none items-center justify-center gap-2 rounded-2xl border-[3px] border-ink bg-white px-5 font-display text-lg font-semibold shadow-pop transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-pop;
+  }
+  .btn-primary {
+    @apply bg-orange text-white;
+  }
+  .btn-dark {
+    @apply bg-ink text-white;
+  }
+  .btn-sm {
+    @apply h-11 rounded-xl px-3.5 text-base shadow-pop-sm active:translate-x-[2px] active:translate-y-[2px];
+  }
+  .icon-btn {
+    @apply inline-flex size-12 shrink-0 items-center justify-center rounded-2xl border-[3px] border-ink bg-white shadow-pop-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+  .input {
+    @apply h-14 w-full rounded-2xl border-[3px] border-ink bg-white px-4 text-lg font-semibold shadow-pop-sm outline-none placeholder:font-medium placeholder:text-ink-soft/60 focus:ring-4 focus:ring-sun/70;
+  }
+  .label {
+    @apply mb-1.5 block font-display text-sm font-semibold tracking-wide text-ink-soft uppercase;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-bold;
+  }
+  .sticker {
+    @apply inline-block rounded-lg border-2 border-ink bg-sun px-2.5 py-0.5 font-hand text-lg leading-tight shadow-pop-sm;
+  }
+}
+
+/* Paper grain on the cream background, like the reference shots */
+.paper {
+  background-color: var(--color-cream);
+  background-image: radial-gradient(rgba(35, 27, 22, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .paper {
+    background: white;
+  }
 }
