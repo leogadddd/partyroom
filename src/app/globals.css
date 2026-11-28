@@ -286,75 +286,22 @@
   animation: pr-enter 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 
-/* ---------- page transitions (React <ViewTransition>, see app/template.tsx) ---------- */
+/* ---------- page transitions (app/template.tsx) ----------
+   The whole page moves as one layer, so text never arrives before its cards. */
+@keyframes pr-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.pr-page {
+  animation: pr-page-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
 
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-old(.page) {
-  animation: 140ms ease-in both pr-vt-fade reverse;
-}
-::view-transition-new(.page) {
-  animation:
-    220ms ease-out 120ms both pr-vt-fade,
-    420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both pr-vt-rise;
-}
-::view-transition-old(.nav-forward) {
-  --pr-slide: -60px;
-  animation:
-    150ms ease-in both pr-vt-fade reverse,
-    380ms ease-in-out both pr-vt-slide reverse;
-}
-::view-transition-new(.nav-forward) {
-  --pr-slide: 60px;
-  animation:
-    210ms ease-out 140ms both pr-vt-fade,
-    380ms ease-in-out both pr-vt-slide;
-}
-::view-transition-old(.nav-back) {
-  --pr-slide: 60px;
-  animation:
-    150ms ease-in both pr-vt-fade reverse,
-    380ms ease-in-out both pr-vt-slide reverse;
-}
-::view-transition-new(.nav-back) {
-  --pr-slide: -60px;
-  animation:
-    210ms ease-out 140ms both pr-vt-fade,
-    380ms ease-in-out both pr-vt-slide;
-}
 /* Theme switch: a quick circular wipe from the top right. */
 html.pr-theme-switch::view-transition-new(root) {
   animation: 450ms ease-out both pr-vt-wipe;
 }
 html.pr-theme-switch::view-transition-old(root) {
   animation: none;
-}
-@keyframes pr-vt-fade {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-@keyframes pr-vt-rise {
-  from {
-    transform: translateY(18px) scale(0.985);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes pr-vt-slide {
-  from {
-    translate: var(--pr-slide);
-  }
-  to {
-    translate: 0;
-  }
 }
 @keyframes pr-vt-wipe {
   from {

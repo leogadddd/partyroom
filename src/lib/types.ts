@@ -23,7 +23,11 @@ export type PublicRoom = {
 
 export type PublicPlayer = { id: string; name: string; avatar: string; isManual: boolean; isHost: boolean };
 
-export type PlayerView = { me: PublicPlayer; room: PublicRoom; players: PublicPlayer[] };
+/** What every player may see of the host's settings. */
+export type PublicSettings = Pick<RoomSettings, "budget" | "wishlistDue" | "exchangeDate" | "note">;
+
+/** match: who this player gives to; only present once names are drawn. */
+export type PlayerView = { me: PublicPlayer; room: PublicRoom; players: PublicPlayer[]; details: PublicSettings; match: PublicPlayer | null };
 
 export type HostPlayer = PublicPlayer & { linkSent: boolean; linkToken: string | null };
 

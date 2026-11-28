@@ -20,10 +20,19 @@ function allowedMap(ids: string[], rules: Rule[]) {
   return allowed;
 }
 
+/** Unbiased random integer in [0, n) from the platform's crypto RNG. */
+function randomInt(n: number) {
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x1_0000_0000 / n) * n;
+  do globalThis.crypto.getRandomValues(buf);
+  while (buf[0] >= limit);
+  return buf[0] % n;
+}
+
 function shuffle<T>(a: T[]) {
   const out = [...a];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
@@ -52,7 +61,7 @@ function anyAssignment(ids: string[], allowed: Map<string, string[]>) {
 
 /** Randomised backtracking for a single Hamiltonian cycle, with a step budget. */
 function oneCircle(ids: string[], allowed: Map<string, string[]>, budget = 20_000) {
-  const start = ids[Math.floor(Math.random() * ids.length)];
+  const start = ids[randomInt(ids.length)];
   const path = [start];
   const used = new Set(path);
   let steps = 0;

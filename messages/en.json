@@ -177,9 +177,7 @@
     "welcomeBody": "This page is your private link. Bookmark it, or copy it to open on another device. Anyone with it can play as you.",
     "shhh": "shhh!",
     "waitingTitle": "Waiting for the draw",
-    "waitingBody": "The host is gathering everyone. Wishlists open here soon.",
-    "drawnTitle": "Names are drawn!",
-    "drawnBody": "Your match and wishlist arrive in the next update.",
+    "waitingBody": "The host is gathering everyone. You'll find out who you're shopping for right here.",
     "whosHere": "Who's here",
     "changeLook": "Change your look",
     "tapToChange": "Tap your avatar to change it"
@@ -211,7 +209,7 @@
     "removeConfirm": "Remove {name}? Their link will stop working.",
     "removed": "{name} removed",
     "renamed": "Renamed to {name}",
-    "nextUp": "Coming next: the draw, gift reveals and wishlists.",
+    "nextUp": "Coming next: wishlists and a progress dashboard.",
     "settings": "Room settings"
   },
   "setup": {
@@ -275,7 +273,7 @@
     "removeRule": "Remove rule between {a} and {b}",
     "needTwo": "Add at least two people to make a rule.",
     "readyTitle": "Ready to draw",
-    "readyBody": "{count} players, and the rules work out. The draw button arrives in the next update.",
+    "readyBody": "{count} players, and the rules work out. Draw whenever everyone's in.",
     "blockedTitle": "Can't draw yet",
     "issues": {
       "too_few": "You need at least 3 players to draw. You have {count}.",
@@ -292,6 +290,47 @@
     "printExchange": "Exchange {date}",
     "printMissing": "That person isn't in this room anymore.",
     "copyLink": "Copy their link"
+  },
+  "draw": {
+    "button": "Draw names",
+    "readyHint": "{count} players ready. Joining closes when you draw.",
+    "fixHint": "Fix the problems above to draw.",
+    "confirmTitle": "Draw names?",
+    "confirmBody": "This is final. To change players later you'll need a new room.",
+    "confirmPlayers": "{players} players, {rules, plural, =0 {no rules} one {# rule} other {# rules}}",
+    "confirmEditable": "Budget, dates and the note stay editable",
+    "confirmSecret": "Nobody sees the full list, including you",
+    "notYet": "Not yet",
+    "go": "Draw!",
+    "drawing": "Drawing…",
+    "intoHat": "Into the hat…",
+    "shuffling": "Shuffling…",
+    "done": "Names are drawn!",
+    "doneSticker": "shhh! even you don't know",
+    "back": "Back to dashboard",
+    "drawnBody": "Joining is closed. Nobody, not even you, can see who drew whom.",
+    "finalNote": "The draw is final, so players can't be renamed or removed."
+  },
+  "reveal": {
+    "secret": "it's a secret",
+    "tapTitle": "Names are drawn!",
+    "tapBody": "Tap the gift to see who you're shopping for",
+    "tapAria": "Unwrap your gift",
+    "for": "you're the Secret Santa for…",
+    "hide": "Hide name",
+    "show": "Show name",
+    "hidden": "Hidden. Tap the eye to show it again.",
+    "someone": "Someone",
+    "budget": "Budget",
+    "budgetValue": "{amount} max",
+    "exchange": "Exchange",
+    "wishlistDue": "Wishlists due",
+    "fromHost": "from the host",
+    "wishlistTitle": "{name}'s wishlist",
+    "wishlistTitleHidden": "Their wishlist",
+    "wishlistSoon": "Wishlists open in the next update. Check back soon!",
+    "noMatch": "You're not part of this draw.",
+    "details": "The details"
   },
   "ended": {
     "title": "This room has ended",
@@ -322,7 +361,10 @@
     "bad_date": "That date doesn't look right.",
     "note_too_long": "Notes can be up to 200 characters.",
     "bad_rule": "Pick two different people.",
-    "player_not_found": "That person isn't in this room anymore."
+    "player_not_found": "That person isn't in this room anymore.",
+    "draw_blocked": "The rules don't allow a draw right now.",
+    "already_drawn": "Names are already drawn.",
+    "players_changed": "Someone joined or left just now. Try again."
   },
   "avatars": {
     "bear": "Bear",

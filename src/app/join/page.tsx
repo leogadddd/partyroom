@@ -74,7 +74,7 @@ function JoinFlow() {
       return setError(res.error);
     }
     saveSeat({ kind: "player", token: res.data.playerToken, code: room.code, eventName: room.eventName, name: name.trim(), avatar, expiresAt: room.expiresAt });
-    router.replace(`/p/${res.data.playerToken}?new=1`, { transitionTypes: ["nav-forward"] });
+    router.replace(`/p/${res.data.playerToken}?new=1`);
   }
 
   if (ended) return <RoomEnded />;
@@ -105,7 +105,7 @@ function JoinFlow() {
           <div className="card mb-5 flex flex-wrap items-center gap-3 bg-mint p-3">
             <Avatar id={existing.avatar ?? "bear"} size={44} />
             <p className="min-w-40 flex-1 text-sm font-bold">{t("welcomeBack", { event: existing.eventName, name: existing.name ?? "" })}</p>
-            <Link transitionTypes={["nav-forward"]} href={seatHref(existing)} className="btn btn-sm btn-dark">
+            <Link href={seatHref(existing)} className="btn btn-sm btn-dark">
               {t("continue", { name: existing.name ?? "" })}
             </Link>
           </div>

@@ -81,10 +81,10 @@ export default function Landing() {
               {tl("navGames")}
             </a>
             <ThemeToggle className="size-11" />
-            <Link transitionTypes={["nav-forward"]} href="/join" className="btn btn-sm hidden sm:inline-flex">
+            <Link href="/join" className="btn btn-sm hidden sm:inline-flex">
               {tl("navJoin")}
             </Link>
-            <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-sm btn-primary">
+            <Link href="/create" className="btn btn-sm btn-primary">
               <Plus className="size-4" strokeWidth={3} /> {tl("navCreate")}
             </Link>
           </nav>
@@ -106,12 +106,7 @@ export default function Landing() {
                 {tl("heroSticker")}
               </Sticker>
             </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 120, damping: 16 }}
-              className="font-display text-[2.75rem] leading-[1.02] font-bold tracking-tight sm:text-6xl lg:text-7xl"
-            >
+            <h1 className="font-display text-[2.75rem] leading-[1.02] font-bold tracking-tight sm:text-6xl lg:text-7xl">
               {t("titleBefore")}{" "}
               <span className="relative inline-block text-orange">
                 {t("titleHighlight")}
@@ -125,17 +120,10 @@ export default function Landing() {
                 </motion.span>
               </span>{" "}
               {t("titleAfter")}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 }}
-              className="mt-4 max-w-md text-lg font-semibold text-ink-soft md:text-xl"
-            >
-              {tl("heroBody")}
-            </motion.p>
+            </h1>
+            <p className="mt-4 max-w-md text-lg font-semibold text-ink-soft md:text-xl">{tl("heroBody")}</p>
 
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="mt-7 max-w-lg">
+            <div className="mt-7 max-w-lg">
               <div className="card relative bg-butter p-4">
                 <Sticker className="absolute -top-4 right-4" tilt={6} color="bg-white">
                   {t("codeSticker")}
@@ -143,7 +131,7 @@ export default function Landing() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (code.trim()) router.push(`/join?code=${encodeURIComponent(code.trim())}`, { transitionTypes: ["nav-forward"] });
+                    if (code.trim()) router.push(`/join?code=${encodeURIComponent(code.trim())}`);
                   }}
                 >
                   <label htmlFor="code" className="label">
@@ -167,23 +155,17 @@ export default function Landing() {
                 </form>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-primary h-16 w-full text-xl whitespace-nowrap sm:w-auto sm:px-8">
+                <Link href="/create" className="btn btn-primary h-16 w-full text-xl whitespace-nowrap sm:w-auto sm:px-8">
                   <Plus className="size-6" strokeWidth={3} /> {t("create")}
                 </Link>
                 <span className="mx-auto flex items-center gap-1 font-hand text-xl text-ink-soft sm:mx-0">
                   <Doodle kind="arrow" color="#6b5d53" className="hidden w-12 -scale-x-100 sm:block" /> {tl("heroFree")}
                 </span>
               </div>
-            </motion.div>
+            </div>
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, rotate: 4 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 110, damping: 15, delay: 0.2 }}
-          >
-            <HeroScene />
-          </motion.div>
+          <HeroScene />
         </div>
       </section>
 
@@ -194,7 +176,7 @@ export default function Landing() {
           <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {seats.slice(0, 6).map((s) => (
               <li key={s.token} className="card lift flex items-center gap-3 p-2.5">
-                <Link transitionTypes={["nav-forward"]} href={seatHref(s)} className="flex min-w-0 flex-1 items-center gap-3">
+                <Link href={seatHref(s)} className="flex min-w-0 flex-1 items-center gap-3">
                   {s.kind === "host" ? (
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sun">
                       <Crown className="size-5" strokeWidth={2.5} />
@@ -320,7 +302,7 @@ export default function Landing() {
             return (
               <Reveal key={g.id} delay={(i % 4) * 0.06}>
                 {g.live ? (
-                  <Link transitionTypes={["nav-forward"]} href={`/create?game=${g.id}`} className="block h-full">
+                  <Link href={`/create?game=${g.id}`} className="block h-full">
                     {inner}
                   </Link>
                 ) : (
@@ -365,10 +347,10 @@ export default function Landing() {
             <h2 className="font-display text-4xl font-bold md:text-6xl">{tl("ctaTitle")}</h2>
             <p className="mx-auto mt-2 max-w-md text-lg font-semibold text-white/90">{tl("ctaBody")}</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link transitionTypes={["nav-forward"]} href="/create" className="btn h-16 px-8 text-xl text-ink">
+              <Link href="/create" className="btn h-16 px-8 text-xl text-ink">
                 <Plus className="size-6" strokeWidth={3} /> {t("create")}
               </Link>
-              <Link transitionTypes={["nav-forward"]} href="/join" className="btn btn-dark h-16 px-8 text-xl">
+              <Link href="/join" className="btn btn-dark h-16 px-8 text-xl">
                 {tl("navJoin")}
               </Link>
             </div>

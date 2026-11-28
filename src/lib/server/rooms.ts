@@ -2,7 +2,8 @@ import "server-only";
 import { AVATAR_IDS, isAvatarId } from "@/lib/avatar-ids";
 import { CURRENCIES, isIsoDate, LIMITS } from "@/lib/santa";
 import { normalizeCode, randomCode } from "@/lib/codes";
-import type { HostRule, HostView, PlayerView, PublicRoom, RoomSettings } from "@/lib/types";
+import { drawIssues, drawNames } from "@/lib/draw";
+import type { HostRule, HostView, PlayerView, PublicRoom, PublicSettings, RoomSettings } from "@/lib/types";
 import { db, pingRoom } from "./db";
 import { hashToken, hostUnsealer, makeRoomKeys, newToken, sealToRoom } from "./tokens";
 
@@ -170,6 +171,7 @@ export async function joinRoom(code: string, input: { name?: unknown; avatar?: u
     .insert({ room_id: room.id, name, name_key: key, avatar, token_hash: hashToken(token), token_enc: sealToRoom(room.host_pub, token) });
   if (error) {
     if (error.code === "23505") throw new AppError("name_taken", 409);
+    if (error.code === "P0001") throw new AppError("room_closed", 409); // drawn while joining
     throw error;
   }
   await pingRoom(room.id);
@@ -187,13 +189,25 @@ async function playerByToken(token: string) {
   return { player: player as PlayerRow, room: rooms };
 }
 
+const publicSettings = (s: RoomSettings): PublicSettings => ({ budget: s.budget ?? null, wishlistDue: s.wishlistDue ?? null, exchangeDate: s.exchangeDate ?? null, note: s.note ?? null });
+
 export async function getPlayerView(token: string): Promise<PlayerView> {
   const { player, room } = await playerByToken(token);
   const players = await playersOf(room.id);
+  let match: PlayerView["match"] = null;
+  if (room.status === "drawn") {
+    // Only this player's own pair is ever read.
+    const { data, error } = await db().from("assignments").select("receiver_id").eq("room_id", room.id).eq("giver_id", player.id).maybeSingle();
+    if (error) throw error;
+    const receiver = data && players.find((p) => p.id === (data as { receiver_id: string }).receiver_id);
+    match = receiver ? publicPlayer(receiver) : null;
+  }
   return {
     me: publicPlayer(player),
     room: publicRoom(room, players.length),
     players: players.map(publicPlayer),
+    details: publicSettings(room.settings),
+    match,
   };
 }
 
@@ -394,6 +408,7 @@ export async function hostAddPlayer(hostToken: string, input: { name?: unknown }
     .single();
   if (error) {
     if (error.code === "23505") throw new AppError("name_taken", 409);
+    if (error.code === "P0001") throw new AppError("room_closed", 409);
     throw error;
   }
   await pingRoom(room.id);
@@ -442,4 +457,35 @@ export async function hostRemoveRule(hostToken: string, a: string, b: string) {
   const { error } = await db().from("exclusions").delete().eq("room_id", room.id).or(`and(giver_id.eq.${a},receiver_id.eq.${b}),and(giver_id.eq.${b},receiver_id.eq.${a})`);
   if (error) throw error;
   await pingRoom(room.id);
+}
+
+/* ---------- the draw ---------- */
+
+/**
+ * Draw names. The pairs are picked here and stored by perform_draw(), which
+ * locks the room, checks nobody joined or left meanwhile, and closes the lobby
+ * in one transaction. Nobody, including the host, is ever sent the full list.
+ */
+export async function hostDraw(hostToken: string) {
+  const room = await roomByHostToken(hostToken);
+  if (room.status !== "lobby") throw new AppError("already_drawn", 409);
+  const players = await playersOf(room.id);
+  const { data, error } = await db().from("exclusions").select("giver_id, receiver_id").eq("room_id", room.id);
+  if (error) throw error;
+  const rules = (data as { giver_id: string; receiver_id: string }[]).map((r) => ({ a: r.giver_id, b: r.receiver_id, both: false }));
+
+  if (drawIssues(players, rules).length) throw new AppError("draw_blocked", 409);
+  const pairs = drawNames(
+    players.map((p) => p.id),
+    rules,
+  );
+  if (!pairs) throw new AppError("draw_blocked", 409);
+
+  const givers = [...pairs.keys()];
+  const { data: result, error: rpcError } = await db().rpc("perform_draw", { p_room: room.id, p_givers: givers, p_receivers: givers.map((g) => pairs.get(g)!) });
+  if (rpcError) throw rpcError;
+  if (result === "already_drawn") throw new AppError("already_drawn", 409);
+  if (result === "players_changed") throw new AppError("players_changed", 409);
+  if (result !== "ok") throw new AppError("server_error", 500);
+  await pingRoom(room.id, "drawn");
 }

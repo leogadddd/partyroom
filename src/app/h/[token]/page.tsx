@@ -1,17 +1,19 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Trash2, Tv, UserPlus, X } from "lucide-react";
+import { Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
+import { DrawAnimation } from "@/components/DrawAnimation";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { AddPersonSheet, ManualActions, PlayerQrSheet, RuleSheet, RulesSection, SettingsSheet, SettingsSummary } from "@/components/santa/HostSetup";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar, useToast } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { drawIssues } from "@/lib/draw";
 import { useRoomLive } from "@/lib/client/live";
 import { forgetSeat, saveSeat } from "@/lib/client/seats";
 import type { HostPlayer, HostView } from "@/lib/types";
@@ -28,6 +30,9 @@ function HostDashboard() {
   const [menu, setMenu] = useState<HostPlayer | null>(null);
   const [sheet, setSheet] = useState<null | "settings" | "add" | "rule">(null);
   const [qr, setQr] = useState<HostPlayer | null>(null);
+  const [confirmDraw, setConfirmDraw] = useState(false);
+  const [drawing, setDrawing] = useState<null | { players: HostPlayer[]; confirmed: boolean }>(null);
+  const td = useTranslations("draw");
   const ts = useTranslations("setup");
 
   const load = useCallback(async () => {
@@ -72,6 +77,19 @@ function HostDashboard() {
   const me = players.find((p) => p.isHost);
   const lobby = room.status === "lobby";
   const playerLink = (p: HostPlayer) => (p.linkToken ? `${origin}/p/${p.linkToken}` : "");
+  const canDraw = lobby && drawIssues(players, rules).length === 0;
+  async function draw() {
+    setConfirmDraw(false);
+    // Start the show straight away; only celebrate once the server confirms.
+    setDrawing({ players, confirmed: false });
+    const res = await api(`/api/h/${token}/draw`, { method: "POST" });
+    if (res.ok) setDrawing({ players, confirmed: true });
+    else {
+      setDrawing(null);
+      toast.show(te.has(res.error) ? te(res.error) : te("generic"));
+      load();
+    }
+  }
   const setSent = async (p: HostPlayer, linkSent: boolean) => {
     setView({ ...view, players: players.map((x) => (x.id === p.id ? { ...x, linkSent } : x)) });
     await api(`/api/h/${token}/players/${p.id}`, { method: "PATCH", body: { linkSent } });
@@ -82,6 +100,16 @@ function HostDashboard() {
   return (
     <Phone size="lg" className="pr-enter">
       {toast.node}
+      {drawing && (
+        <DrawAnimation
+          players={drawing.players}
+          confirmed={drawing.confirmed}
+          onDone={() => {
+            setDrawing(null);
+            load();
+          }}
+        />
+      )}
       <TopBar
         right={
           <>
@@ -126,7 +154,8 @@ function HostDashboard() {
             ) : (
               <section className="card relative overflow-hidden bg-lilac p-5">
                 <Doodle kind="star" color="#ffd43b" className="absolute -top-1 right-3 size-12 rotate-12" />
-                <p className="font-display text-3xl font-bold">{t("namesDrawn")}</p>
+                <p className="font-display text-3xl font-bold">{td("done")}</p>
+                <p className="mt-1 font-semibold">{td("drawnBody")}</p>
               </section>
             )}
 
@@ -143,7 +172,7 @@ function HostDashboard() {
                     <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
                     <p className="truncate text-sm font-semibold text-ink-soft">{t("yourPlayerLinkHint")}</p>
                   </div>
-                  <Link transitionTypes={["nav-forward"]} href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
+                  <Link href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
                     {t("open")}
                   </Link>
                 </div>
@@ -262,6 +291,39 @@ function HostDashboard() {
       />
       <PlayerQrSheet player={qr} link={qr ? playerLink(qr) : ""} onClose={() => setQr(null)} />
 
+      {lobby && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-cream/95 px-4 py-3">
+          <div className="mx-auto flex max-w-md items-center gap-3 md:max-w-3xl lg:max-w-6xl">
+            <p className="hidden flex-1 font-semibold sm:block">{canDraw ? td("readyHint", { count: players.length }) : td("fixHint")}</p>
+            <button className="btn btn-primary h-14 flex-1 text-xl sm:flex-none sm:px-8" disabled={!canDraw} onClick={() => setConfirmDraw(true)}>
+              <Shuffle className="size-6" strokeWidth={2.75} /> {td("button")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Sheet open={confirmDraw} onClose={() => setConfirmDraw(false)} title={td("confirmTitle")}>
+        <p className="text-lg font-semibold">{td("confirmBody")}</p>
+        <div className="my-4 flex flex-wrap -space-x-3">
+          {players.slice(0, 10).map((p) => (
+            <Avatar key={p.id} id={p.avatar} size={44} alive={false} />
+          ))}
+        </div>
+        <ul className="mb-5 space-y-1 font-semibold text-ink-soft">
+          <li>• {td("confirmPlayers", { players: players.length, rules: rules.length })}</li>
+          <li>• {td("confirmEditable")}</li>
+          <li>• {td("confirmSecret")}</li>
+        </ul>
+        <div className="flex gap-3">
+          <button className="btn flex-1" onClick={() => setConfirmDraw(false)}>
+            {td("notYet")}
+          </button>
+          <button className="btn btn-primary flex-1" onClick={draw}>
+            <Shuffle className="size-5" strokeWidth={2.75} /> {td("go")}
+          </button>
+        </div>
+      </Sheet>
+
       <PlayerMenu
         key={menu?.id ?? "none"}
         player={menu}
@@ -304,6 +366,7 @@ function PlayerMenu({
   onRemove: (p: HostPlayer) => void;
 }) {
   const t = useTranslations("host");
+  const tdraw = useTranslations("draw");
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(player?.name ?? "");
   const [err, setErr] = useState<string | null>(null);
@@ -314,6 +377,7 @@ function PlayerMenu({
         <div className="space-y-3">
           {player.linkToken && <CopyButton text={`${origin}/p/${player.linkToken}`} label={t("copyTheirLink")} className="btn w-full" />}
           <p className="px-1 text-sm font-semibold text-ink-soft">{t("reshareNote")}</p>
+          {!lobby && <p className="rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold">{tdraw("finalNote")}</p>}
           {lobby &&
             (renaming ? (
               <form

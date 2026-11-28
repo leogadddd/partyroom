@@ -37,10 +37,10 @@ export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
           </div>
         )}
       </section>
-      <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-primary mt-6 h-16 w-full text-xl">
+      <Link href="/create" className="btn btn-primary mt-6 h-16 w-full text-xl">
         <Plus className="size-6" strokeWidth={3} /> {te("create")}
       </Link>
-      <Link transitionTypes={["nav-back"]} href="/" className="btn mt-3 w-full">
+      <Link href="/" className="btn mt-3 w-full">
         {te("home")}
       </Link>
     </Phone>

@@ -320,7 +320,7 @@ export function ManualActions({
         <button type="button" className="btn btn-sm px-2.5" aria-label={t("showQr")} title={t("showQr")} onClick={onQr}>
           <QrCode className="size-4" />
         </button>
-        <Link className="btn btn-sm px-2.5" aria-label={t("printCard")} title={t("printCard")} href={printHref} transitionTypes={["nav-forward"]}>
+        <Link className="btn btn-sm px-2.5" aria-label={t("printCard")} title={t("printCard")} href={printHref}>
           <Printer className="size-4" />
         </Link>
         <label className="ml-auto flex shrink-0 cursor-pointer items-center gap-2 pl-1 text-sm font-bold">

@@ -74,7 +74,7 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
   return (
     <header className="flex items-center justify-between gap-3 py-4">
       {back ? (
-        <Link transitionTypes={["nav-back"]} href={back} className="icon-btn" aria-label={t("back")}>
+        <Link href={back} className="icon-btn" aria-label={t("back")}>
           <ArrowLeft className="size-5" strokeWidth={2.75} />
         </Link>
       ) : (

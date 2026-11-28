@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { GiftBox } from "@/components/GiftBox";
+import { Details, Reveal } from "@/components/santa/Reveal";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -90,15 +91,22 @@ function PlayerPage() {
             </section>
           )}
 
-          <section className="card relative overflow-hidden bg-lilac p-5 text-center">
-            <Doodle kind="sparkle" color="#fff" className="absolute top-3 left-4 size-6" />
-            <Doodle kind="sparkle" color="#ffd43b" className="absolute right-6 bottom-4 size-8" />
-            <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="mx-auto w-fit">
-              <GiftBox size={110} />
-            </motion.div>
-            <p className="mt-2 font-display text-2xl font-bold">{drawn ? t("drawnTitle") : t("waitingTitle")}</p>
-            <p className="font-semibold">{drawn ? t("drawnBody") : t("waitingBody")}</p>
-          </section>
+          {drawn ? (
+            <Reveal token={token} match={view.match} details={view.details} />
+          ) : (
+            <>
+              <section className="card relative overflow-hidden bg-lilac p-5 text-center">
+                <Doodle kind="sparkle" color="#fff" className="absolute top-3 left-4 size-6" />
+                <Doodle kind="sparkle" color="#ffd43b" className="absolute right-6 bottom-4 size-8" />
+                <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="mx-auto w-fit">
+                  <GiftBox size={110} />
+                </motion.div>
+                <p className="mt-2 font-display text-2xl font-bold">{t("waitingTitle")}</p>
+                <p className="font-semibold">{t("waitingBody")}</p>
+              </section>
+              <Details details={view.details} />
+            </>
+          )}
         </div>
 
         <div>

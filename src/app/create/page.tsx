@@ -168,7 +168,7 @@ function CreateRoom() {
           <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-6 accent-orange" />
           {t("savedCheck")}
         </label>
-        <button className="btn btn-primary mt-4 w-full" disabled={!saved} onClick={() => created && router.push(`/h/${created.hostToken}`, { transitionTypes: ["nav-forward"] })}>
+        <button className="btn btn-primary mt-4 w-full" disabled={!saved} onClick={() => created && router.push(`/h/${created.hostToken}`)}>
           {t("openRoom")}
         </button>
         <div className="mt-3 text-center">
