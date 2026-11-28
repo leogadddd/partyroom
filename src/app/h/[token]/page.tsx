@@ -71,7 +71,7 @@ function HostDashboard() {
   if (tv) return <TvMode view={view} joinUrl={joinUrl} onExit={() => setTv(false)} />;
 
   return (
-    <Phone size="lg">
+    <Phone size="lg" className="pr-enter">
       {toast.node}
       <TopBar
         right={
@@ -100,7 +100,7 @@ function HostDashboard() {
                 <Sticker className="absolute -top-3 -left-2" tilt={-6}>
                   {t("joinHere")}
                 </Sticker>
-                <div className="shrink-0 rounded-2xl border-[3px] border-ink bg-white p-2">
+                <div className="shrink-0 rounded-2xl border-[3px] border-ink qr-paper p-2">
                   <QRCodeSVG value={joinUrl} size={104} fgColor="#231b16" />
                 </div>
                 <div className="min-w-0">
@@ -129,7 +129,7 @@ function HostDashboard() {
                     <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
                     <p className="truncate text-sm font-semibold text-ink-soft">{t("yourPlayerLinkHint")}</p>
                   </div>
-                  <Link href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
+                  <Link transitionTypes={["nav-forward"]} href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
                     {t("open")}
                   </Link>
                 </div>
@@ -285,7 +285,7 @@ function TvMode({ view, joinUrl, onExit }: { view: HostView; joinUrl: string; on
         <section className="card flex flex-col items-center justify-center bg-sky p-8 lg:p-10">
           {room.status === "lobby" ? (
             <>
-              <div className="rounded-3xl border-[4px] border-ink bg-white p-5">
+              <div className="rounded-3xl border-[4px] border-ink qr-paper p-5">
                 <QRCodeSVG value={joinUrl} size={320} fgColor="#231b16" />
               </div>
               <p className="mt-6 text-2xl font-bold text-ink-soft">{t("tvScan", { site: new URL(joinUrl).host })}</p>
@@ -328,7 +328,7 @@ function TvMode({ view, joinUrl, onExit }: { view: HostView; joinUrl: string; on
 
 export default function HostPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading />}>
       <HostDashboard />
     </Suspense>
   );

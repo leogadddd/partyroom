@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { AppError } from "./rooms";
 import { looksLikeToken } from "./tokens";
@@ -18,6 +19,7 @@ export async function handle(fn: () => Promise<Response>) {
   try {
     return await fn();
   } catch (e) {
+    unstable_rethrow(e); // let Next.js internals (dynamic bail-outs etc.) through
     if (e instanceof AppError) return fail(e.code, e.status);
     console.error(e);
     return fail("server_error", 500);

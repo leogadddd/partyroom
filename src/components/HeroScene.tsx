@@ -49,7 +49,7 @@ export function HeroScene() {
       <Doodle kind="burst" color="#ff962e" className="pr-float absolute right-0 bottom-16 size-9" />
 
       {/* the phone */}
-      <div className="relative rotate-[2deg] rounded-[40px] border-[4px] border-ink bg-ink p-2 shadow-pop-lg">
+      <div className="relative rotate-[2deg] rounded-[40px] border-[4px] border-ink bg-ink p-2 shadow-pop-lg dark:bg-[#0a0a0a]">
         <div className="paper overflow-hidden rounded-[32px] px-4 pt-5 pb-6">
           <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-ink/20" />
           <div className="flex items-center justify-between">
@@ -68,7 +68,7 @@ export function HeroScene() {
               <p className="font-display text-2xl font-bold tracking-wide">SNOW-42</p>
             </div>
           </div>
-          <div className="mt-4 grid min-h-[10.5rem] grid-cols-4 content-start gap-2.5">
+          <div className="mt-4 grid h-[10.5rem] grid-cols-4 content-start gap-2.5 overflow-hidden">
             <AnimatePresence>
               {CROWD.slice(0, shown).map((p) => (
                 <motion.div
@@ -85,18 +85,21 @@ export function HeroScene() {
               ))}
             </AnimatePresence>
           </div>
-          <AnimatePresence>
-            {count > CROWD.length && (
-              <motion.div
-                initial={{ y: 20, opacity: 0, rotate: -4 }}
-                animate={{ y: 0, opacity: 1, rotate: -2 }}
-                exit={{ opacity: 0 }}
-                className="btn btn-primary mt-2 h-12 w-full text-base"
-              >
-                {t("demoDraw")}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Fixed slot so the button appearing never changes the page height. */}
+          <div className="mt-2 h-12">
+            <AnimatePresence>
+              {count > CROWD.length && (
+                <motion.div
+                  initial={{ y: 20, opacity: 0, rotate: -4 }}
+                  animate={{ y: 0, opacity: 1, rotate: -2 }}
+                  exit={{ opacity: 0 }}
+                  className="btn btn-primary h-12 w-full text-base"
+                >
+                  {t("demoDraw")}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </div>

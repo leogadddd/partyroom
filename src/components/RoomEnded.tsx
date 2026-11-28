@@ -4,6 +4,7 @@ import { Plus, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatars";
+import { PartyLoader } from "@/components/PartyLoader";
 import { Doodle, FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
 
 /** Friendly page for expired rooms (and, with kind="missing", unknown links). */
@@ -36,10 +37,10 @@ export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
           </div>
         )}
       </section>
-      <Link href="/create" className="btn btn-primary mt-6 h-16 w-full text-xl">
+      <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-primary mt-6 h-16 w-full text-xl">
         <Plus className="size-6" strokeWidth={3} /> {te("create")}
       </Link>
-      <Link href="/" className="btn mt-3 w-full">
+      <Link transitionTypes={["nav-back"]} href="/" className="btn mt-3 w-full">
         {te("home")}
       </Link>
     </Phone>
@@ -47,14 +48,10 @@ export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
 }
 
 export function Loading() {
-  const t = useTranslations("common");
   return (
-    <Phone>
+    <Phone className="flex flex-col">
       <TopBar />
-      <div className="mt-24 flex flex-col items-center gap-3" role="status">
-        <span className="size-10 animate-spin rounded-full border-4 border-ink border-t-orange" />
-        <p className="font-display text-lg font-semibold">{t("loading")}</p>
-      </div>
+      <PartyLoader />
     </Phone>
   );
 }

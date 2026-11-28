@@ -65,7 +65,7 @@ function PlayerPage() {
   const drawn = room.status === "drawn";
 
   return (
-    <Phone size="md">
+    <Phone size="md" className="pr-enter">
       <TopBar
         title={room.eventName}
         right={
@@ -157,7 +157,7 @@ function PlayerPage() {
 
 export default function Page() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading />}>
       <PlayerPage />
     </Suspense>
   );

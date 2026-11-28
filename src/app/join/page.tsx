@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
-import { RoomEnded } from "@/components/RoomEnded";
+import { Spinner } from "@/components/PartyLoader";
+import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { getSeats, saveSeat, seatHref, type Seat } from "@/lib/client/seats";
@@ -73,7 +74,7 @@ function JoinFlow() {
       return setError(res.error);
     }
     saveSeat({ kind: "player", token: res.data.playerToken, code: room.code, eventName: room.eventName, name: name.trim(), avatar, expiresAt: room.expiresAt });
-    router.replace(`/p/${res.data.playerToken}?new=1`);
+    router.replace(`/p/${res.data.playerToken}?new=1`, { transitionTypes: ["nav-forward"] });
   }
 
   if (ended) return <RoomEnded />;
@@ -104,7 +105,7 @@ function JoinFlow() {
           <div className="card mb-5 flex flex-wrap items-center gap-3 bg-mint p-3">
             <Avatar id={existing.avatar ?? "bear"} size={44} />
             <p className="min-w-40 flex-1 text-sm font-bold">{t("welcomeBack", { event: existing.eventName, name: existing.name ?? "" })}</p>
-            <Link href={seatHref(existing)} className="btn btn-sm btn-dark">
+            <Link transitionTypes={["nav-forward"]} href={seatHref(existing)} className="btn btn-sm btn-dark">
               {t("continue", { name: existing.name ?? "" })}
             </Link>
           </div>
@@ -137,7 +138,7 @@ function JoinFlow() {
                 />
                 {error && <p className="mt-2 font-bold text-cherry">{errText(error)}</p>}
                 <button className="btn btn-primary mt-5 w-full" disabled={!code.trim() || busy}>
-                  {busy ? t("checking") : t("stepName")} <ArrowRight className="size-5" strokeWidth={3} />
+                  {busy ? t("checking") : t("stepName")} {busy ? <Spinner /> : <ArrowRight className="size-5" strokeWidth={3} />}
                 </button>
               </form>
             )}
@@ -191,7 +192,7 @@ function JoinFlow() {
                 {error && <p className="mt-3 font-bold text-cherry">{errText(error)}</p>}
                 <div className="sticky bottom-4 mt-6">
                   <button className="btn btn-primary w-full" disabled={!avatar || busy} onClick={join}>
-                    {busy ? t("joining") : t("submit")} <ArrowRight className="size-5" strokeWidth={3} />
+                    {busy ? t("joining") : t("submit")} {busy ? <Spinner /> : <ArrowRight className="size-5" strokeWidth={3} />}
                   </button>
                 </div>
               </div>
@@ -213,7 +214,7 @@ function JoinFlow() {
 
 export default function JoinPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading />}>
       <JoinFlow />
     </Suspense>
   );

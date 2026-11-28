@@ -19,7 +19,15 @@
     "live": "{count} live",
     "roomEnds": "Room ends {date, date, medium}",
     "screens": "Screens",
-    "keepPrivate": "This link is you. Keep it private."
+    "keepPrivate": "This link is you. Keep it private.",
+    "darkMode": "Switch to dark mode",
+    "lightMode": "Switch to light mode",
+    "loadingLines": {
+      "0": "Blowing up balloons…",
+      "1": "Finding everyone a seat…",
+      "2": "Wrapping the presents…",
+      "3": "Warming up the snacks…"
+    }
   },
   "home": {
     "titleBefore": "What's the",

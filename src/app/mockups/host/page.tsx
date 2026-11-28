@@ -109,7 +109,7 @@ function HostDashboard() {
             <Sticker className="absolute -top-3 -left-2" tilt={-6}>
               join here!
             </Sticker>
-            <div className="shrink-0 rounded-2xl border-[3px] border-ink bg-white p-2">
+            <div className="shrink-0 rounded-2xl border-[3px] border-ink qr-paper p-2">
               <QRCodeSVG value={JOIN_URL} size={104} fgColor="#231b16" />
             </div>
             <div className="min-w-0">
@@ -365,7 +365,7 @@ function HostDashboard() {
           <div className="text-center">
             <Avatar id={sheet.qr.avatar} size={72} className="mx-auto" />
             <p className="mt-2 font-display text-2xl font-bold">{sheet.qr.name}</p>
-            <div className="mx-auto mt-4 w-fit rounded-3xl border-[3px] border-ink bg-white p-4 shadow-pop">
+            <div className="mx-auto mt-4 w-fit rounded-3xl border-[3px] border-ink qr-paper p-4 shadow-pop">
               <QRCodeSVG value={playerLink(sheet.qr.id)} size={240} fgColor="#231b16" />
             </div>
             <p className="mt-4 font-hand text-xl">this link is just for {sheet.qr.name}. keep it secret!</p>
@@ -583,7 +583,7 @@ function TvMode({ players, stage, complete, onExit }: { players: Player[]; stage
         <section className="card flex flex-col items-center justify-center bg-sky p-8 lg:p-10">
           {stage === "lobby" ? (
             <>
-              <div className="rounded-3xl border-[4px] border-ink bg-white p-5">
+              <div className="rounded-3xl border-[4px] border-ink qr-paper p-5">
                 <QRCodeSVG value={JOIN_URL} size={320} fgColor="#231b16" />
               </div>
               <p className="mt-6 text-2xl font-bold text-ink-soft">Scan, or go to partyroom.app and type</p>

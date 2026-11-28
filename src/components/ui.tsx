@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Copy, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 /* ---------- hand-drawn doodles (sticker accents) ---------- */
 
@@ -73,7 +74,7 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
   return (
     <header className="flex items-center justify-between gap-3 py-4">
       {back ? (
-        <Link href={back} className="icon-btn" aria-label={t("back")}>
+        <Link transitionTypes={["nav-back"]} href={back} className="icon-btn" aria-label={t("back")}>
           <ArrowLeft className="size-5" strokeWidth={2.75} />
         </Link>
       ) : (
@@ -83,7 +84,10 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
         </Link>
       )}
       {title && <h1 className="truncate text-center font-display text-xl font-semibold">{title}</h1>}
-      <div className="flex min-w-12 justify-end">{right}</div>
+      <div className="flex min-w-12 items-center justify-end gap-2">
+        <ThemeToggle className="size-10 sm:size-12" />
+        {right}
+      </div>
     </header>
   );
 }

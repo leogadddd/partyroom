@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, AVATAR_IDS } from "@/components/avatars";
 import { GiftBox } from "@/components/GiftBox";
 import { HeroScene } from "@/components/HeroScene";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Doodle, FloatingDoodles, Sticker } from "@/components/ui";
 import { forgetSeat, getSeats, seatHref, type Seat } from "@/lib/client/seats";
 import { GAMES } from "@/lib/games";
@@ -63,7 +64,7 @@ export default function Landing() {
   return (
     <div className="relative flex-1 overflow-x-clip">
       {/* nav */}
-      <header className="sticky top-0 z-40 border-b-[3px] border-transparent bg-cream/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b-[3px] border-transparent bg-cream/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Link href="/" className="group flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
             <span className="pr-wiggle-hover inline-block">
@@ -79,10 +80,11 @@ export default function Landing() {
             <a href="#games" className="hidden rounded-xl px-3 py-2 font-display font-semibold hover:bg-white md:block">
               {tl("navGames")}
             </a>
-            <Link href="/join" className="btn btn-sm hidden sm:inline-flex">
+            <ThemeToggle className="size-11" />
+            <Link transitionTypes={["nav-forward"]} href="/join" className="btn btn-sm hidden sm:inline-flex">
               {tl("navJoin")}
             </Link>
-            <Link href="/create" className="btn btn-sm btn-primary">
+            <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-sm btn-primary">
               <Plus className="size-4" strokeWidth={3} /> {tl("navCreate")}
             </Link>
           </nav>
@@ -141,7 +143,7 @@ export default function Landing() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (code.trim()) router.push(`/join?code=${encodeURIComponent(code.trim())}`);
+                    if (code.trim()) router.push(`/join?code=${encodeURIComponent(code.trim())}`, { transitionTypes: ["nav-forward"] });
                   }}
                 >
                   <label htmlFor="code" className="label">
@@ -165,7 +167,7 @@ export default function Landing() {
                 </form>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Link href="/create" className="btn btn-primary h-16 w-full text-xl whitespace-nowrap sm:w-auto sm:px-8">
+                <Link transitionTypes={["nav-forward"]} href="/create" className="btn btn-primary h-16 w-full text-xl whitespace-nowrap sm:w-auto sm:px-8">
                   <Plus className="size-6" strokeWidth={3} /> {t("create")}
                 </Link>
                 <span className="mx-auto flex items-center gap-1 font-hand text-xl text-ink-soft sm:mx-0">
@@ -192,7 +194,7 @@ export default function Landing() {
           <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {seats.slice(0, 6).map((s) => (
               <li key={s.token} className="card lift flex items-center gap-3 p-2.5">
-                <Link href={seatHref(s)} className="flex min-w-0 flex-1 items-center gap-3">
+                <Link transitionTypes={["nav-forward"]} href={seatHref(s)} className="flex min-w-0 flex-1 items-center gap-3">
                   {s.kind === "host" ? (
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sun">
                       <Crown className="size-5" strokeWidth={2.5} />
@@ -225,9 +227,10 @@ export default function Landing() {
 
       {/* avatar parade */}
       <div className="-rotate-1 overflow-hidden border-y-[3px] border-ink bg-ink py-3" aria-hidden>
-        <div className="pr-marquee flex w-max gap-3" style={{ ["--d" as string]: "50s" }}>
+        {/* Own GPU layer and no blinking inside, so sliding it never repaints. */}
+        <div className="pr-marquee flex w-max gap-3 will-change-transform [contain:paint]" style={{ ["--d" as string]: "50s" }}>
           {[...AVATAR_IDS, ...AVATAR_IDS].map((id, i) => (
-            <Avatar key={i} id={id} size={56} />
+            <Avatar key={i} id={id} size={56} alive={false} />
           ))}
         </div>
       </div>
@@ -317,7 +320,7 @@ export default function Landing() {
             return (
               <Reveal key={g.id} delay={(i % 4) * 0.06}>
                 {g.live ? (
-                  <Link href={`/create?game=${g.id}`} className="block h-full">
+                  <Link transitionTypes={["nav-forward"]} href={`/create?game=${g.id}`} className="block h-full">
                     {inner}
                   </Link>
                 ) : (
@@ -362,10 +365,10 @@ export default function Landing() {
             <h2 className="font-display text-4xl font-bold md:text-6xl">{tl("ctaTitle")}</h2>
             <p className="mx-auto mt-2 max-w-md text-lg font-semibold text-white/90">{tl("ctaBody")}</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link href="/create" className="btn h-16 px-8 text-xl text-ink">
+              <Link transitionTypes={["nav-forward"]} href="/create" className="btn h-16 px-8 text-xl text-ink">
                 <Plus className="size-6" strokeWidth={3} /> {t("create")}
               </Link>
-              <Link href="/join" className="btn btn-dark h-16 px-8 text-xl">
+              <Link transitionTypes={["nav-forward"]} href="/join" className="btn btn-dark h-16 px-8 text-xl">
                 {tl("navJoin")}
               </Link>
             </div>

@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { Spinner } from "@/components/PartyLoader";
+import { Loading } from "@/components/RoomEnded";
 import { CopyButton, Doodle, FloatingDoodles, Phone, Sheet, Sticker, Toggle, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { saveSeat } from "@/lib/client/seats";
@@ -143,7 +145,7 @@ function CreateRoom() {
         {error && <p className="mt-4 rounded-2xl border-[3px] border-ink bg-cherry p-3 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
 
         <button className="btn btn-primary mt-6 h-16 w-full text-xl md:ml-auto md:flex md:w-80" disabled={!canSubmit || busy}>
-          <Gift className="size-6" strokeWidth={2.5} /> {busy ? t("creating") : t("submit")}
+          {busy ? <Spinner className="size-6" /> : <Gift className="size-6" strokeWidth={2.5} />} {busy ? t("creating") : t("submit")}
         </button>
       </form>
 
@@ -166,7 +168,7 @@ function CreateRoom() {
           <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-6 accent-orange" />
           {t("savedCheck")}
         </label>
-        <button className="btn btn-primary mt-4 w-full" disabled={!saved} onClick={() => created && router.push(`/h/${created.hostToken}`)}>
+        <button className="btn btn-primary mt-4 w-full" disabled={!saved} onClick={() => created && router.push(`/h/${created.hostToken}`, { transitionTypes: ["nav-forward"] })}>
           {t("openRoom")}
         </button>
         <div className="mt-3 text-center">
@@ -181,7 +183,7 @@ function CreateRoom() {
 
 export default function CreatePage() {
   return (
-    <Suspense>
+    <Suspense fallback={<Loading />}>
       <CreateRoom />
     </Suspense>
   );
