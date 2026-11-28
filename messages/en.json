@@ -42,15 +42,83 @@
     "comingSoon": "coming soon",
     "footer": "rooms vanish after 30 days. no accounts, ever."
   },
+  "landing": {
+    "navHow": "How it works",
+    "navGames": "Games",
+    "navJoin": "Join a room",
+    "navCreate": "Create",
+    "heroSticker": "no app · no sign-up · free",
+    "heroBody": "Party games that run on everyone's phone. Make a room, show the QR code, and you're playing in under a minute.",
+    "heroFree": "takes 30 seconds",
+    "demoLive": "{count} here",
+    "demoSticker": "shhh!",
+    "demoEvent": "Office Secret Santa",
+    "demoCodeLabel": "Room code",
+    "demoDraw": "Draw names!",
+    "howKicker": "easy as 1, 2, 3",
+    "howTitle": "From couch to game night",
+    "step1Title": "Make a room",
+    "step1Body": "Pick a game and name your event. You get a code and a QR code instantly.",
+    "step2Title": "Share the QR",
+    "step2Body": "Friends scan it or type the code. They pick a name and a cute avatar. That's it.",
+    "step3Title": "Everyone plays",
+    "step3Body": "Each phone shows just what that person should see. Secrets stay secret.",
+    "santaTitle": "Secret Santa, minus the hat",
+    "santaBody": "Draw names on everyone's phone, from the office party to the family group chat.",
+    "santa1": "Secret even from the host",
+    "santa2": "Wishlists with links",
+    "santa3": "Rules so couples don't draw each other",
+    "santa4": "Add people who don't have a phone",
+    "santaCta": "Start a Secret Santa",
+    "revealAria": "Flip the example reveal card",
+    "revealFront": "Your match",
+    "revealTap": "tap to peek",
+    "revealBackLabel": "You're buying for",
+    "revealWish1": "Fuzzy socks, size M",
+    "revealWish2": "Any cozy mystery book",
+    "gamesKicker": "one room, lots of games",
+    "promise1Title": "No accounts, ever",
+    "promise1Body": "No emails, no passwords. Your private link is your seat.",
+    "promise2Title": "Gone in 30 days",
+    "promise2Body": "Rooms and everything in them delete themselves.",
+    "promise3Title": "Any phone, tablet or laptop",
+    "promise3Body": "It's just a website. Nothing to install.",
+    "ctaTitle": "Ready to party?",
+    "ctaBody": "Make a room now. Your friends will be in before the snacks are out."
+  },
   "games": {
-    "santa": { "name": "Secret Santa", "blurb": "Draw names, share wishlists" },
-    "coin": { "name": "Coin toss", "blurb": "Heads or tails" },
-    "dice": { "name": "Dice", "blurb": "d4 to d20" },
-    "picker": { "name": "Random picker", "blurb": "Pick names, split teams" },
-    "wheel": { "name": "Spin the wheel", "blurb": "Up to 20 slices" },
-    "score": { "name": "Scoreboard", "blurb": "Live on every phone" },
-    "tod": { "name": "Truth or Dare", "blurb": "Family to party decks" },
-    "mafia": { "name": "Mafia", "blurb": "Secret roles + narrator" }
+    "santa": {
+      "name": "Secret Santa",
+      "blurb": "Draw names, share wishlists"
+    },
+    "coin": {
+      "name": "Coin toss",
+      "blurb": "Heads or tails"
+    },
+    "dice": {
+      "name": "Dice",
+      "blurb": "d4 to d20"
+    },
+    "picker": {
+      "name": "Random picker",
+      "blurb": "Pick names, split teams"
+    },
+    "wheel": {
+      "name": "Spin the wheel",
+      "blurb": "Up to 20 slices"
+    },
+    "score": {
+      "name": "Scoreboard",
+      "blurb": "Live on every phone"
+    },
+    "tod": {
+      "name": "Truth or Dare",
+      "blurb": "Family to party decks"
+    },
+    "mafia": {
+      "name": "Mafia",
+      "blurb": "Secret roles + narrator"
+    }
   },
   "create": {
     "title": "New room",

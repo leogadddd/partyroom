@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Gochi_Hand, Nunito } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
+import { MotionRoot } from "@/components/MotionRoot";
 import "./globals.css";
 
 const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight: ["500", "600", "700"] });
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fredoka.variable} ${nunito.variable} ${gochi.variable} h-full antialiased`}>
       <body className="paper flex min-h-full flex-col">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <MotionRoot>{children}</MotionRoot>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -18,9 +18,7 @@ const PINK_IN = "#f6a9bb";
 
 function shade(hex: string, amt: number) {
   const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
-    Math.round(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt)),
-  );
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt)));
   return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
@@ -29,7 +27,7 @@ function shade(hex: string, amt: number) {
 const Eyes = ({ y = 52, dx = 10, s = 1, light = false }: { y?: number; dx?: number; s?: number; light?: boolean }) => (
   <g>
     {[50 - dx, 50 + dx].map((x) => (
-      <g key={x}>
+      <g key={x} className="pr-eye">
         {light && <ellipse cx={x} cy={y} rx={4.6 * s} ry={5.4 * s} fill="#fff" />}
         <ellipse cx={x} cy={y} rx={3.6 * s} ry={4.4 * s} fill={INK} />
         <circle cx={x - 1.2 * s} cy={y - 1.6 * s} r={1.4 * s} fill="#fff" />
@@ -49,9 +47,7 @@ const Smile = ({ y = 64, w = 6, color = INK }: { y?: number; w?: number; color?:
   <path d={`M${50 - w / 2} ${y} q${w / 2} ${w * 0.7} ${w} 0`} stroke={color} strokeWidth={2.2} fill="none" strokeLinecap="round" />
 );
 
-const CatMouth = ({ y = 63 }: { y?: number }) => (
-  <path d={`M45 ${y} q2.5 3.2 5 0 q2.5 3.2 5 0`} stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />
-);
+const CatMouth = ({ y = 63 }: { y?: number }) => <path d={`M45 ${y} q2.5 3.2 5 0 q2.5 3.2 5 0`} stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" />;
 
 const Whiskers = ({ y = 61 }: { y?: number }) => (
   <g stroke={INK} strokeWidth={1.3} strokeLinecap="round" opacity={0.55}>
@@ -527,14 +523,23 @@ export function Avatar({
   tile = true,
   className = "",
   ring = false,
+  alive = true,
+  bob = false,
 }: {
   id: string;
   size?: number;
   tile?: boolean;
   className?: string;
   ring?: boolean;
+  /** Blink now and then. */
+  alive?: boolean;
+  /** Gently bounce in place. */
+  bob?: boolean;
 }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9]/g, "");
+  // Stable per-instance timing so a crowd of avatars doesn't blink in unison.
+  const seed = [...(rawId + id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const ch = AVATARS[id] ?? AVATARS.bear;
   const used = new Map<string, string>();
   const paint: Paint = {
@@ -549,8 +554,11 @@ export function Avatar({
 
   return (
     <span
-      className={`relative inline-block shrink-0 overflow-hidden ${tile ? "border-ink" : ""} ${className}`}
+      className={`relative inline-block shrink-0 overflow-hidden ${tile ? "border-ink" : ""} ${alive ? "pr-alive" : ""} ${className}`}
       style={{
+        ["--blink" as string]: `${4 + (seed % 5)}s`,
+        ["--blink-delay" as string]: `-${(seed % 37) / 10}s`,
+        ["--bob-delay" as string]: `-${(seed % 23) / 10}s`,
         width: size,
         height: size,
         borderRadius: radius,
@@ -561,7 +569,7 @@ export function Avatar({
       role="img"
       aria-label={ch.name}
     >
-      <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden>
+      <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden className={bob ? "pr-bob" : undefined}>
         <defs>
           {[...used].map(([hex, gid]) => (
             <radialGradient key={gid} id={gid} cx="36%" cy="30%" r="78%">

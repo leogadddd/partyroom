@@ -7,7 +7,7 @@ import { Avatar, AVATAR_IDS } from "@/components/avatars";
 export function AvatarPicker({ value, onChange, size = 76 }: { value: string | null; onChange: (id: string) => void; size?: number }) {
   const t = useTranslations("avatars");
   return (
-    <div className="grid grid-cols-4 gap-2.5" role="radiogroup">
+    <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6" role="radiogroup">
       {AVATAR_IDS.map((id) => (
         <button
           key={id}

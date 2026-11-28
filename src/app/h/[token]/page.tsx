@@ -71,7 +71,7 @@ function HostDashboard() {
   if (tv) return <TvMode view={view} joinUrl={joinUrl} onExit={() => setTv(false)} />;
 
   return (
-    <Phone className="md:max-w-3xl">
+    <Phone size="lg">
       {toast.node}
       <TopBar
         right={
@@ -81,101 +81,109 @@ function HostDashboard() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className={`chip ${lobby ? "bg-mint" : "bg-lilac"}`}>
-          <span className={`size-2.5 rounded-full ${lobby ? "animate-pulse bg-leaf" : "bg-ink"}`} />
-          {lobby ? t("lobbyOpen") : t("namesDrawn")}
-        </span>
-        <span className="chip">
-          <Hourglass className="size-3.5" /> {tc("roomEnds", { date: new Date(room.expiresAt) })}
-        </span>
-      </div>
-      <h1 className="font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
-
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
-        {lobby ? (
-          <section className="card relative flex items-center gap-4 bg-sky p-4">
-            <Sticker className="absolute -top-3 -left-2" tilt={-6}>
-              {t("joinHere")}
-            </Sticker>
-            <div className="shrink-0 rounded-2xl border-[3px] border-ink bg-white p-2">
-              <QRCodeSVG value={joinUrl} size={104} fgColor="#231b16" />
-            </div>
-            <div className="min-w-0">
-              <p className="label">{t("roomCode")}</p>
-              <p className="font-display text-3xl font-bold tracking-wide sm:text-4xl">{room.code}</p>
-              <p className="truncate text-sm font-bold text-ink-soft">{new URL(origin).host}</p>
-            </div>
-          </section>
-        ) : (
-          <section className="card relative overflow-hidden bg-lilac p-5">
-            <Doodle kind="star" color="#ffd43b" className="absolute -top-1 right-3 size-12 rotate-12" />
-            <p className="font-display text-3xl font-bold">{t("namesDrawn")}</p>
-          </section>
-        )}
-
-        <section className="card space-y-3 bg-butter p-4">
-          <div>
-            <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
-            <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
-            <CopyButton text={hostLink} className="btn btn-sm btn-dark mt-2" />
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start lg:gap-10">
+        <div className="lg:sticky lg:top-4">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className={`chip ${lobby ? "bg-mint" : "bg-lilac"}`}>
+              <span className={`size-2.5 rounded-full ${lobby ? "animate-pulse bg-leaf" : "bg-ink"}`} />
+              {lobby ? t("lobbyOpen") : t("namesDrawn")}
+            </span>
+            <span className="chip">
+              <Hourglass className="size-3.5" /> {tc("roomEnds", { date: new Date(room.expiresAt) })}
+            </span>
           </div>
-          {me && me.linkToken && (
-            <div className="flex items-center gap-3 border-t-2 border-dashed border-ink/25 pt-3">
-              <Avatar id={me.avatar} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
-                <p className="truncate text-sm font-semibold text-ink-soft">{t("yourPlayerLinkHint")}</p>
-              </div>
-              <Link href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
-                {t("open")}
-              </Link>
-            </div>
-          )}
-        </section>
-      </div>
+          <h1 className="font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
 
-      <div className="mt-8 mb-3 flex items-center justify-between">
-        <h2 className="font-display text-2xl font-semibold">
-          {t("players")} <span className="text-ink-soft">{players.length}</span>
-        </h2>
-        <span className="chip bg-mint">
-          <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
-        </span>
-      </div>
-      {players.length === 0 && <p className="font-semibold text-ink-soft">{t("noPlayers")}</p>}
-      <ul className="space-y-3">
-        <AnimatePresence initial={false}>
-          {players.map((p) => (
-            <motion.li
-              key={p.id}
-              layout
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40 }}
-              className="card flex items-center gap-3 p-3"
-            >
-              <Avatar id={p.avatar} size={52} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                  {p.isHost && (
-                    <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
-                      <Crown className="size-3" /> {tc("host")}
-                    </span>
-                  )}
-                  <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+          <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)]">
+            {lobby ? (
+              <section className="card relative flex items-center gap-4 bg-sky p-4">
+                <Sticker className="absolute -top-3 -left-2" tilt={-6}>
+                  {t("joinHere")}
+                </Sticker>
+                <div className="shrink-0 rounded-2xl border-[3px] border-ink bg-white p-2">
+                  <QRCodeSVG value={joinUrl} size={104} fgColor="#231b16" />
                 </div>
-              </div>
-              <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
-                <MoreHorizontal className="size-5" strokeWidth={2.75} />
-              </button>
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ul>
+                <div className="min-w-0">
+                  <p className="label">{t("roomCode")}</p>
+                  <p className="font-display text-3xl font-bold tracking-wide whitespace-nowrap sm:text-4xl md:text-3xl xl:text-4xl">{room.code}</p>
+                  <p className="truncate text-sm font-bold text-ink-soft">{new URL(origin).host}</p>
+                </div>
+              </section>
+            ) : (
+              <section className="card relative overflow-hidden bg-lilac p-5">
+                <Doodle kind="star" color="#ffd43b" className="absolute -top-1 right-3 size-12 rotate-12" />
+                <p className="font-display text-3xl font-bold">{t("namesDrawn")}</p>
+              </section>
+            )}
 
-      <p className="mt-8 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft">{t("nextUp")}</p>
+            <section className="card space-y-3 bg-butter p-4">
+              <div>
+                <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
+                <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
+                <CopyButton text={hostLink} className="btn btn-sm btn-dark mt-2" />
+              </div>
+              {me && me.linkToken && (
+                <div className="flex items-center gap-3 border-t-2 border-dashed border-ink/25 pt-3">
+                  <Avatar id={me.avatar} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
+                    <p className="truncate text-sm font-semibold text-ink-soft">{t("yourPlayerLinkHint")}</p>
+                  </div>
+                  <Link href={`/p/${me.linkToken}`} className="btn btn-sm btn-primary">
+                    {t("open")}
+                  </Link>
+                </div>
+              )}
+            </section>
+          </div>
+
+          <p className="mt-6 hidden rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:block">{t("nextUp")}</p>
+        </div>
+
+        <div>
+          <div className="mt-8 mb-3 flex items-center justify-between lg:mt-0">
+            <h2 className="font-display text-2xl font-semibold">
+              {t("players")} <span className="text-ink-soft">{players.length}</span>
+            </h2>
+            <span className="chip bg-mint">
+              <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+            </span>
+          </div>
+          {players.length === 0 && <p className="font-semibold text-ink-soft">{t("noPlayers")}</p>}
+          <ul className="grid gap-3 md:grid-cols-2">
+            <AnimatePresence initial={false}>
+              {players.map((p) => (
+                <motion.li
+                  key={p.id}
+                  layout
+                  initial={{ opacity: 0, y: -12, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 40 }}
+                  className="card flex min-w-0 items-center gap-3 p-3"
+                >
+                  <Avatar id={p.avatar} size={52} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                      {p.isHost && (
+                        <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
+                          <Crown className="size-3" /> {tc("host")}
+                        </span>
+                      )}
+                      <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                    </div>
+                  </div>
+                  <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
+                    <MoreHorizontal className="size-5" strokeWidth={2.75} />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+
+          <p className="mt-8 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:hidden">{t("nextUp")}</p>
+        </div>
+      </div>
 
       <PlayerMenu
         key={menu?.id ?? "none"}

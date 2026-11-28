@@ -4,21 +4,22 @@ import { Plus, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/avatars";
-import { Doodle, Phone, Sticker, TopBar } from "@/components/ui";
+import { Doodle, FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
 
 /** Friendly page for expired rooms (and, with kind="missing", unknown links). */
 export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
   const t = useTranslations(kind === "ended" ? "ended" : "notFound");
   const te = useTranslations("ended");
   return (
-    <Phone>
+    <Phone className="relative">
+      <FloatingDoodles />
       <TopBar />
       <section className="card relative mt-8 overflow-hidden bg-sky p-6 text-center">
         <Doodle kind="sparkle" color="#fff" className="absolute top-5 left-6 size-7" />
         <Doodle kind="star" color="#ffd43b" className="absolute right-5 bottom-24 size-10 -rotate-12" />
         <div className="mx-auto w-fit">
           {kind === "ended" ? (
-            <Avatar id="snowman" size={140} />
+            <Avatar id="snowman" size={140} bob />
           ) : (
             <span className="flex size-32 items-center justify-center rounded-[32px] border-[3px] border-ink bg-white">
               <SearchX className="size-16" strokeWidth={2} />

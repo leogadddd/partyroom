@@ -9,7 +9,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { RoomEnded } from "@/components/RoomEnded";
-import { Phone, Sticker, TopBar } from "@/components/ui";
+import { FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { getSeats, saveSeat, seatHref, type Seat } from "@/lib/client/seats";
 import { normalizeCode } from "@/lib/codes";
@@ -56,7 +56,7 @@ function JoinFlow() {
   useEffect(() => {
     if (autoChecked.current || !params.get("code")) return;
     autoChecked.current = true;
-     
+
     checkCode(params.get("code")!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,122 +81,124 @@ function JoinFlow() {
   const steps = [t("stepCode"), t("stepName"), t("stepAvatar")];
 
   return (
-    <Phone>
+    <Phone className="relative">
+      <FloatingDoodles />
       <TopBar back={step === 0 ? "/" : undefined} title={room?.eventName ?? t("title")} />
-
-      <ol className="mb-6 flex gap-2">
-        {steps.map((s, i) => (
-          <li key={s} className="flex-1">
-            <button
-              type="button"
-              disabled={i >= step || busy}
-              onClick={() => setStep(i)}
-              className={`block h-3 w-full rounded-full border-2 border-ink ${i <= step ? "bg-orange" : "bg-white"}`}
-              aria-label={s}
-            />
-            <p className={`mt-1 text-xs font-bold ${i === step ? "text-ink" : "text-ink-soft"}`}>{s}</p>
-          </li>
-        ))}
-      </ol>
-
-      {existing && step > 0 && (
-        <div className="card mb-5 flex flex-wrap items-center gap-3 bg-mint p-3">
-          <Avatar id={existing.avatar ?? "bear"} size={44} />
-          <p className="min-w-40 flex-1 text-sm font-bold">{t("welcomeBack", { event: existing.eventName, name: existing.name ?? "" })}</p>
-          <Link href={seatHref(existing)} className="btn btn-sm btn-dark">
-            {t("continue", { name: existing.name ?? "" })}
-          </Link>
-        </div>
-      )}
-
-      <AnimatePresence mode="wait">
-        <motion.div key={step} initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -30, opacity: 0 }} transition={{ duration: 0.18 }}>
-          {step === 0 && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (code.trim() && !busy) checkCode(code);
-              }}
-            >
-              <h2 className="mb-1 font-display text-3xl font-bold">{t("codeTitle")}</h2>
-              <p className="mb-5 font-semibold text-ink-soft">{t("codeHint")}</p>
-              <input
-                className={`input h-20 text-center font-display text-4xl tracking-[0.15em] uppercase ${error ? "ring-4 ring-cherry/50" : ""}`}
-                placeholder="BELL-42"
-                value={code}
-                maxLength={10}
-                autoFocus
-                autoCapitalize="characters"
-                autoComplete="off"
-                aria-label={t("codeTitle")}
-                onChange={(e) => {
-                  setCode(e.target.value.toUpperCase());
-                  setError(null);
-                }}
+      <div className="md:mt-6 md:rounded-[28px] md:border-[3px] md:border-ink md:bg-white md:p-8 md:shadow-pop-lg">
+        <ol className="mb-6 flex gap-2">
+          {steps.map((s, i) => (
+            <li key={s} className="flex-1">
+              <button
+                type="button"
+                disabled={i >= step || busy}
+                onClick={() => setStep(i)}
+                className={`block h-3 w-full rounded-full border-2 border-ink ${i <= step ? "bg-orange" : "bg-white"}`}
+                aria-label={s}
               />
-              {error && <p className="mt-2 font-bold text-cherry">{errText(error)}</p>}
-              <button className="btn btn-primary mt-5 w-full" disabled={!code.trim() || busy}>
-                {busy ? t("checking") : t("stepName")} <ArrowRight className="size-5" strokeWidth={3} />
-              </button>
-            </form>
-          )}
+              <p className={`mt-1 text-xs font-bold ${i === step ? "text-ink" : "text-ink-soft"}`}>{s}</p>
+            </li>
+          ))}
+        </ol>
 
-          {step === 1 && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!name.trim()) return setError("name_required");
-                setError(null);
-                setStep(2);
-              }}
-            >
-              <h2 className="mb-1 font-display text-3xl font-bold">{t("nameTitle")}</h2>
-              <p className="mb-5 font-semibold text-ink-soft">{t("nameHint")}</p>
-              <input
-                className={`input ${error ? "ring-4 ring-cherry/50" : ""}`}
-                placeholder={t("namePlaceholder")}
-                value={name}
-                maxLength={20}
-                autoFocus
-                autoComplete="nickname"
-                aria-label={t("namePlaceholder")}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError(null);
+        {existing && step > 0 && (
+          <div className="card mb-5 flex flex-wrap items-center gap-3 bg-mint p-3">
+            <Avatar id={existing.avatar ?? "bear"} size={44} />
+            <p className="min-w-40 flex-1 text-sm font-bold">{t("welcomeBack", { event: existing.eventName, name: existing.name ?? "" })}</p>
+            <Link href={seatHref(existing)} className="btn btn-sm btn-dark">
+              {t("continue", { name: existing.name ?? "" })}
+            </Link>
+          </div>
+        )}
+
+        <AnimatePresence mode="wait">
+          <motion.div key={step} initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -30, opacity: 0 }} transition={{ duration: 0.18 }}>
+            {step === 0 && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (code.trim() && !busy) checkCode(code);
                 }}
-              />
-              <div className="mt-1.5 flex justify-between gap-2 text-sm font-bold">
-                <span className="text-cherry">{error ? errText(error) : ""}</span>
-                <span className="text-ink-soft">{name.length}/20</span>
-              </div>
-              <button className="btn btn-primary mt-5 w-full">
-                {t("stepAvatar")} <ArrowRight className="size-5" strokeWidth={3} />
-              </button>
-            </form>
-          )}
+              >
+                <h2 className="mb-1 font-display text-3xl font-bold">{t("codeTitle")}</h2>
+                <p className="mb-5 font-semibold text-ink-soft">{t("codeHint")}</p>
+                <input
+                  className={`input h-20 text-center font-display text-4xl tracking-[0.15em] uppercase ${error ? "ring-4 ring-cherry/50" : ""}`}
+                  placeholder="BELL-42"
+                  value={code}
+                  maxLength={10}
+                  autoFocus
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  aria-label={t("codeTitle")}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase());
+                    setError(null);
+                  }}
+                />
+                {error && <p className="mt-2 font-bold text-cherry">{errText(error)}</p>}
+                <button className="btn btn-primary mt-5 w-full" disabled={!code.trim() || busy}>
+                  {busy ? t("checking") : t("stepName")} <ArrowRight className="size-5" strokeWidth={3} />
+                </button>
+              </form>
+            )}
 
-          {step === 2 && (
-            <div>
-              <div className="mb-5 flex items-center gap-4">
-                <motion.div key={avatar} initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
-                  <Avatar id={avatar ?? "bear"} size={88} className={avatar ? "" : "opacity-40 grayscale"} />
-                </motion.div>
-                <div>
-                  <h2 className="font-display text-3xl leading-tight font-bold">{t("avatarTitle")}</h2>
-                  <p className="font-semibold text-ink-soft">{avatar ? t("avatarHint", { name: name.trim(), avatar: ta(avatar) }) : t("avatarHintEmpty")}</p>
+            {step === 1 && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!name.trim()) return setError("name_required");
+                  setError(null);
+                  setStep(2);
+                }}
+              >
+                <h2 className="mb-1 font-display text-3xl font-bold">{t("nameTitle")}</h2>
+                <p className="mb-5 font-semibold text-ink-soft">{t("nameHint")}</p>
+                <input
+                  className={`input ${error ? "ring-4 ring-cherry/50" : ""}`}
+                  placeholder={t("namePlaceholder")}
+                  value={name}
+                  maxLength={20}
+                  autoFocus
+                  autoComplete="nickname"
+                  aria-label={t("namePlaceholder")}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError(null);
+                  }}
+                />
+                <div className="mt-1.5 flex justify-between gap-2 text-sm font-bold">
+                  <span className="text-cherry">{error ? errText(error) : ""}</span>
+                  <span className="text-ink-soft">{name.length}/20</span>
+                </div>
+                <button className="btn btn-primary mt-5 w-full">
+                  {t("stepAvatar")} <ArrowRight className="size-5" strokeWidth={3} />
+                </button>
+              </form>
+            )}
+
+            {step === 2 && (
+              <div>
+                <div className="mb-5 flex items-center gap-4">
+                  <motion.div key={avatar} initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
+                    <Avatar id={avatar ?? "bear"} size={88} className={avatar ? "" : "opacity-40 grayscale"} />
+                  </motion.div>
+                  <div>
+                    <h2 className="font-display text-3xl leading-tight font-bold">{t("avatarTitle")}</h2>
+                    <p className="font-semibold text-ink-soft">{avatar ? t("avatarHint", { name: name.trim(), avatar: ta(avatar) }) : t("avatarHintEmpty")}</p>
+                  </div>
+                </div>
+                <AvatarPicker value={avatar} onChange={setAvatar} />
+                {error && <p className="mt-3 font-bold text-cherry">{errText(error)}</p>}
+                <div className="sticky bottom-4 mt-6">
+                  <button className="btn btn-primary w-full" disabled={!avatar || busy} onClick={join}>
+                    {busy ? t("joining") : t("submit")} <ArrowRight className="size-5" strokeWidth={3} />
+                  </button>
                 </div>
               </div>
-              <AvatarPicker value={avatar} onChange={setAvatar} />
-              {error && <p className="mt-3 font-bold text-cherry">{errText(error)}</p>}
-              <div className="sticky bottom-4 mt-6">
-                <button className="btn btn-primary w-full" disabled={!avatar || busy} onClick={join}>
-                  {busy ? t("joining") : t("submit")} <ArrowRight className="size-5" strokeWidth={3} />
-                </button>
-              </div>
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {room && (
         <div className="mt-8 text-center">

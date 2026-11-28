@@ -4,8 +4,20 @@
     {
       "name": "partyroom-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "partyroom-local-db",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "set -a; . ./.env.local.supabase-local; set +a; exec npx next dev -p ${PORT:-3010}"
+      ],
+      "port": 3010
     }
   ]
 }

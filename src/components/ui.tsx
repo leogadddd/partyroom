@@ -88,8 +88,36 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
   );
 }
 
-export function Phone({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <main className={`mx-auto w-full max-w-md flex-1 px-4 pb-28 ${className}`}>{children}</main>;
+const WIDTHS = {
+  sm: "max-w-md md:max-w-lg",
+  md: "max-w-md md:max-w-3xl",
+  lg: "max-w-md md:max-w-3xl lg:max-w-6xl",
+} as const;
+
+/** Page container: phone-first, widening on tablets and desktops. */
+export function Phone({ children, className = "", size = "sm" }: { children: ReactNode; className?: string; size?: keyof typeof WIDTHS }) {
+  return <main className={`mx-auto w-full flex-1 px-4 pb-28 md:px-8 ${WIDTHS[size]} ${className}`}>{children}</main>;
+}
+
+/** Hand-drawn shapes drifting slowly behind a page. Decorative only. */
+export function FloatingDoodles({ className = "" }: { className?: string }) {
+  const items: { kind: Parameters<typeof Doodle>[0]["kind"]; color: string; pos: string; size: string; d: number; r: number }[] = [
+    { kind: "star", color: "#4169f0", pos: "top-[12%] left-[4%]", size: "size-10", d: 8, r: 12 },
+    { kind: "sparkle", color: "#ffd43b", pos: "top-[30%] right-[6%]", size: "size-9", d: 6, r: 0 },
+    { kind: "burst", color: "#ff962e", pos: "top-[58%] left-[7%]", size: "size-9", d: 9, r: -8 },
+    { kind: "squiggle", color: "#f0475b", pos: "top-[78%] right-[10%]", size: "w-24", d: 10, r: 6 },
+    { kind: "star", color: "#2fa36b", pos: "top-[88%] left-[30%]", size: "size-8", d: 7, r: -14 },
+    { kind: "sparkle", color: "#dccbfb", pos: "top-[6%] right-[30%]", size: "size-7", d: 5, r: 0 },
+  ];
+  return (
+    <div className={`pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block ${className}`} aria-hidden>
+      {items.map((it, i) => (
+        <span key={i} className={`pr-float absolute ${it.pos}`} style={{ ["--d" as string]: `${it.d}s`, ["--delay" as string]: `-${i * 1.3}s`, ["--r" as string]: `${it.r}deg` }}>
+          <Doodle kind={it.kind} color={it.color} className={it.size} />
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /* ---------- modal / sheet ---------- */

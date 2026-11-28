@@ -65,7 +65,7 @@ function PlayerPage() {
   const drawn = room.status === "drawn";
 
   return (
-    <Phone>
+    <Phone size="md">
       <TopBar
         title={room.eventName}
         right={
@@ -78,54 +78,60 @@ function PlayerPage() {
         }
       />
 
-      {isNew && (
-        <section className="card relative mb-6 bg-pink p-4">
-          <Sticker className="absolute -top-4 right-3" tilt={5} color="bg-white">
-            {t("shhh")}
-          </Sticker>
-          <p className="font-display text-xl font-bold">{t("welcomeTitle", { name: me.name })}</p>
-          <p className="mt-1 font-semibold">{t("welcomeBody")}</p>
-        </section>
-      )}
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <div>
+          {isNew && (
+            <section className="card relative mb-6 bg-pink p-4">
+              <Sticker className="absolute -top-4 right-3" tilt={5} color="bg-white">
+                {t("shhh")}
+              </Sticker>
+              <p className="font-display text-xl font-bold">{t("welcomeTitle", { name: me.name })}</p>
+              <p className="mt-1 font-semibold">{t("welcomeBody")}</p>
+            </section>
+          )}
 
-      <section className="card relative overflow-hidden bg-lilac p-5 text-center">
-        <Doodle kind="sparkle" color="#fff" className="absolute top-3 left-4 size-6" />
-        <Doodle kind="sparkle" color="#ffd43b" className="absolute right-6 bottom-4 size-8" />
-        <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="mx-auto w-fit">
-          <GiftBox size={110} />
-        </motion.div>
-        <p className="mt-2 font-display text-2xl font-bold">{drawn ? t("drawnTitle") : t("waitingTitle")}</p>
-        <p className="font-semibold">{drawn ? t("drawnBody") : t("waitingBody")}</p>
-      </section>
-
-      <div className="mt-6 mb-3 flex items-center justify-between">
-        <h2 className="font-display text-xl font-semibold">{t("whosHere")}</h2>
-        <span className="chip bg-mint">
-          <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
-        </span>
-      </div>
-      <div className="grid grid-cols-4 gap-3">
-        <AnimatePresence>
-          {players.map((p) => (
-            <motion.div
-              key={p.id}
-              layout
-              initial={{ scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.4, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 18 }}
-              className="flex flex-col items-center"
-            >
-              <Avatar id={p.avatar} size={64} ring={p.id === me.id} />
-              <p className="mt-1 w-full truncate text-center text-xs font-bold">{p.id === me.id ? tc("you") : p.name}</p>
+          <section className="card relative overflow-hidden bg-lilac p-5 text-center">
+            <Doodle kind="sparkle" color="#fff" className="absolute top-3 left-4 size-6" />
+            <Doodle kind="sparkle" color="#ffd43b" className="absolute right-6 bottom-4 size-8" />
+            <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="mx-auto w-fit">
+              <GiftBox size={110} />
             </motion.div>
-          ))}
-        </AnimatePresence>
+            <p className="mt-2 font-display text-2xl font-bold">{drawn ? t("drawnTitle") : t("waitingTitle")}</p>
+            <p className="font-semibold">{drawn ? t("drawnBody") : t("waitingBody")}</p>
+          </section>
+        </div>
+
+        <div>
+          <div className="mt-6 mb-3 flex items-center justify-between md:mt-0">
+            <h2 className="font-display text-xl font-semibold">{t("whosHere")}</h2>
+            <span className="chip bg-mint">
+              <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-3">
+            <AnimatePresence>
+              {players.map((p) => (
+                <motion.div
+                  key={p.id}
+                  layout
+                  initial={{ scale: 0.4, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.4, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 18 }}
+                  className="flex flex-col items-center"
+                >
+                  <Avatar id={p.avatar} size={64} ring={p.id === me.id} bob={p.id === me.id} />
+                  <p className="mt-1 w-full truncate text-center text-xs font-bold">{p.id === me.id ? tc("you") : p.name}</p>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+          <p className="mt-4 text-center font-hand text-lg text-ink-soft">{t("tapToChange")}</p>
+        </div>
       </div>
-      <p className="mt-4 text-center font-hand text-lg text-ink-soft">{t("tapToChange")}</p>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-cream/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-center gap-3">
+        <div className="mx-auto flex max-w-md items-center gap-3 md:max-w-3xl md:px-4">
           <ShieldAlert className="size-5 shrink-0 text-cherry" />
           <p className="flex-1 text-sm leading-tight font-bold">{tc("keepPrivate")}</p>
           <CopyButton text={link} label={tc("copyMyLink")} className="btn btn-sm btn-dark" />
