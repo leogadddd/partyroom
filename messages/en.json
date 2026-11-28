@@ -209,7 +209,7 @@
     "removeConfirm": "Remove {name}? Their link will stop working.",
     "removed": "{name} removed",
     "renamed": "Renamed to {name}",
-    "nextUp": "Coming next: wishlists and a progress dashboard.",
+    "nextUp": "Tip: open TV mode on a big screen so everyone can scan the code.",
     "settings": "Room settings"
   },
   "setup": {
@@ -328,9 +328,48 @@
     "fromHost": "from the host",
     "wishlistTitle": "{name}'s wishlist",
     "wishlistTitleHidden": "Their wishlist",
-    "wishlistSoon": "Wishlists open in the next update. Check back soon!",
     "noMatch": "You're not part of this draw.",
     "details": "The details"
+  },
+  "wishlist": {
+    "mine": "Your wishlist",
+    "hint": "Three ideas for your Secret Santa. Links and notes are optional.",
+    "placeholder1": "Something cozy…",
+    "placeholder2": "Something fun…",
+    "placeholder3": "Something surprising…",
+    "wish": "Wish {n}",
+    "titleLabel": "Wish {n}: what is it?",
+    "linkLabel": "Wish {n}: link",
+    "noteLabel": "Wish {n}: note",
+    "linkPlaceholder": "Link (optional) https://…",
+    "notePlaceholder": "Note: size, colour… (optional)",
+    "badUrl": "Links need to start with http:// or https://",
+    "needTitle": "Add what it is first.",
+    "filled": "{count}/3 filled",
+    "until": "Editable until {date}",
+    "save": "Save wishlist",
+    "saving": "Saving…",
+    "saved": "Saved!",
+    "unsaved": "Unsaved changes",
+    "locked": "Wishlists locked on {date}. Your Santa is shopping!",
+    "nothing": "You didn't add a wishlist this time.",
+    "empty": "{name} hasn't added a wishlist yet",
+    "emptyHidden": "They haven't added a wishlist yet",
+    "emptyDue": "Wishlists are due {date}. Check back soon!",
+    "emptyNoDue": "Check back soon!"
+  },
+  "dashboard": {
+    "title": "Wishlists",
+    "complete": "{done} of {total} complete",
+    "countdownDue": "Wishlists due",
+    "countdownExchange": "Exchange",
+    "days": "{count, plural, =0 {Today!} one {# day} other {# days}}",
+    "passed": "Passed",
+    "copy": "Copy settings to a new room",
+    "copying": "Creating…",
+    "copyHint": "For anyone who missed the draw.",
+    "newRoomTitle": "Your new room is ready",
+    "newRoomBody": "Same settings, no players yet. Save its host link: it's the only way back to it."
   },
   "ended": {
     "title": "This room has ended",
@@ -364,7 +403,13 @@
     "player_not_found": "That person isn't in this room anymore.",
     "draw_blocked": "The rules don't allow a draw right now.",
     "already_drawn": "Names are already drawn.",
-    "players_changed": "Someone joined or left just now. Try again."
+    "players_changed": "Someone joined or left just now. Try again.",
+    "bad_wish": "Something's off with that wishlist. Try again?",
+    "bad_wish_url": "Links need to start with http:// or https://",
+    "wish_title_required": "Each wish needs a name before a link or note.",
+    "wish_title_too_long": "Wishes can be up to 60 characters.",
+    "wish_note_too_long": "Notes can be up to 140 characters.",
+    "wishlist_locked": "Wishlists are locked now. Your Santa is already shopping!"
   },
   "avatars": {
     "bear": "Bear",

@@ -1,17 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus, X } from "lucide-react";
+import { CopyPlus, Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus, X } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
+import { Spinner } from "@/components/PartyLoader";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
+import { SaveHostLinkSheet } from "@/components/SaveHostLink";
+import { WishlistProgress } from "@/components/santa/Dashboard";
 import { AddPersonSheet, ManualActions, PlayerQrSheet, RuleSheet, RulesSection, SettingsSheet, SettingsSummary } from "@/components/santa/HostSetup";
-import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar, useToast } from "@/components/ui";
+import { CopyButton, Doodle, Phone, ProgressDots, Sheet, Sticker, TopBar, useToast } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { drawIssues } from "@/lib/draw";
 import { useRoomLive } from "@/lib/client/live";
@@ -33,6 +36,10 @@ function HostDashboard() {
   const [confirmDraw, setConfirmDraw] = useState(false);
   const [drawing, setDrawing] = useState<null | { players: HostPlayer[]; confirmed: boolean }>(null);
   const td = useTranslations("draw");
+  const tdash = useTranslations("dashboard");
+  const router = useRouter();
+  const [copying, setCopying] = useState(false);
+  const [newRoom, setNewRoom] = useState<string | null>(null);
   const ts = useTranslations("setup");
 
   const load = useCallback(async () => {
@@ -78,6 +85,17 @@ function HostDashboard() {
   const lobby = room.status === "lobby";
   const playerLink = (p: HostPlayer) => (p.linkToken ? `${origin}/p/${p.linkToken}` : "");
   const canDraw = lobby && drawIssues(players, rules).length === 0;
+  async function copySettings() {
+    setCopying(true);
+    const res = await api<{ code: string; hostToken: string; playerToken: string | null; expiresAt: string }>(`/api/h/${token}/copy`, { method: "POST" });
+    setCopying(false);
+    if (!res.ok) return toast.show(te.has(res.error) ? te(res.error) : te("generic"));
+    const c = res.data;
+    const me = players.find((p) => p.isHost);
+    saveSeat({ kind: "host", token: c.hostToken, code: c.code, eventName: room.eventName, expiresAt: c.expiresAt });
+    if (c.playerToken && me) saveSeat({ kind: "player", token: c.playerToken, code: c.code, eventName: room.eventName, name: me.name, avatar: me.avatar, expiresAt: c.expiresAt });
+    setNewRoom(c.hostToken);
+  }
   async function draw() {
     setConfirmDraw(false);
     // Start the show straight away; only celebrate once the server confirms.
@@ -156,6 +174,10 @@ function HostDashboard() {
                 <Doodle kind="star" color="#ffd43b" className="absolute -top-1 right-3 size-12 rotate-12" />
                 <p className="font-display text-3xl font-bold">{td("done")}</p>
                 <p className="mt-1 font-semibold">{td("drawnBody")}</p>
+                <button className="btn btn-sm mt-3" disabled={copying} onClick={copySettings}>
+                  {copying ? <Spinner className="size-4" /> : <CopyPlus className="size-4" />} {copying ? tdash("copying") : tdash("copy")}
+                </button>
+                <p className="mt-1 text-sm font-semibold text-ink-soft">{tdash("copyHint")}</p>
               </section>
             )}
 
@@ -180,6 +202,9 @@ function HostDashboard() {
             </section>
           </div>
 
+          <div className="mt-4">
+            <WishlistProgress players={players} settings={room.settings} />
+          </div>
           <div className="mt-4">
             <SettingsSummary settings={room.settings} onEdit={() => setSheet("settings")} />
           </div>
@@ -226,6 +251,7 @@ function HostDashboard() {
                           </span>
                         )}
                         <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                        <ProgressDots value={p.wishlistCount} />
                       </div>
                     </div>
                     <button className="icon-btn size-10" aria-label={t("more", { name: p.name })} onClick={() => setMenu(p)}>
@@ -301,6 +327,18 @@ function HostDashboard() {
           </div>
         </div>
       )}
+
+      <SaveHostLinkSheet
+        key={newRoom ?? "none"}
+        hostToken={newRoom}
+        title={tdash("newRoomTitle")}
+        intro={tdash("newRoomBody")}
+        onOpen={(h) => {
+          setNewRoom(null);
+          setView(null);
+          router.push(`/h/${h}`);
+        }}
+      />
 
       <Sheet open={confirmDraw} onClose={() => setConfirmDraw(false)} title={td("confirmTitle")}>
         <p className="text-lg font-semibold">{td("confirmBody")}</p>

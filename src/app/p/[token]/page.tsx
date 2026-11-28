@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { GiftBox } from "@/components/GiftBox";
 import { Details, Reveal } from "@/components/santa/Reveal";
+import { WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -22,6 +23,7 @@ function PlayerPage() {
   const t = useTranslations("lobby");
   const tc = useTranslations("common");
   const te = useTranslations("errors");
+  const tw = useTranslations("wishlist");
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lookOpen, setLookOpen] = useState(false);
@@ -92,7 +94,7 @@ function PlayerPage() {
           )}
 
           {drawn ? (
-            <Reveal token={token} match={view.match} details={view.details} />
+            <Reveal token={token} match={view.match} details={view.details} matchWishlist={view.matchWishlist} />
           ) : (
             <>
               <section className="card relative overflow-hidden bg-lilac p-5 text-center">
@@ -107,6 +109,19 @@ function PlayerPage() {
               <Details details={view.details} />
             </>
           )}
+
+          <section className="mt-8">
+            <h2 className="font-display text-2xl font-semibold">{tw("mine")}</h2>
+            <p className="mb-3 font-semibold text-ink-soft">{tw("hint")}</p>
+            <WishlistEditor
+              key={view.wishlistLocked ? "locked" : "open"}
+              token={token}
+              initial={view.wishlist}
+              locked={view.wishlistLocked}
+              due={view.details.wishlistDue}
+              onSaved={(items) => setView((v) => (v ? { ...v, wishlist: items } : v))}
+            />
+          </section>
         </div>
 
         <div>

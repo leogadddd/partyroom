@@ -1,9 +1,9 @@
 import "server-only";
 import { AVATAR_IDS, isAvatarId } from "@/lib/avatar-ids";
-import { CURRENCIES, isIsoDate, LIMITS } from "@/lib/santa";
+import { CURRENCIES, isIsoDate, isWishUrl, LIMITS } from "@/lib/santa";
 import { normalizeCode, randomCode } from "@/lib/codes";
 import { drawIssues, drawNames } from "@/lib/draw";
-import type { HostRule, HostView, PlayerView, PublicRoom, PublicSettings, RoomSettings } from "@/lib/types";
+import type { HostRule, HostView, PlayerView, PublicRoom, PublicSettings, RoomSettings, WishItem } from "@/lib/types";
 import { db, pingRoom } from "./db";
 import { hashToken, hostUnsealer, makeRoomKeys, newToken, sealToRoom } from "./tokens";
 
@@ -74,10 +74,13 @@ type PlayerRow = {
 const ROOM_COLS = "id, code, game_type, settings, status, created_at, expires_at, host_pub, host_priv_enc";
 const PLAYER_COLS = "id, room_id, name, avatar, token_enc, is_manual, is_host, link_sent, created_at";
 
-export async function createRoom(input: { game?: unknown; eventName?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown }) {
+export async function createRoom(
+  input: { game?: unknown; eventName?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown },
+  extra: Partial<RoomSettings> = {},
+) {
   const game = GAMES.includes(input.game as (typeof GAMES)[number]) ? (input.game as string) : "santa";
   const hostPlays = input.hostPlays !== false;
-  const settings: RoomSettings = { eventName: cleanEventName(input.eventName), hostPlays };
+  const settings: RoomSettings = { ...extra, eventName: cleanEventName(input.eventName), hostPlays };
   const host = hostPlays ? { ...cleanName(input.hostName), avatar: avatarOrThrow(input.hostAvatar) } : null;
 
   const hostToken = newToken();
@@ -202,12 +205,16 @@ export async function getPlayerView(token: string): Promise<PlayerView> {
     const receiver = data && players.find((p) => p.id === (data as { receiver_id: string }).receiver_id);
     match = receiver ? publicPlayer(receiver) : null;
   }
+  const [wishlist, matchWishlist] = await Promise.all([wishlistOf(player.id), match ? wishlistOf(match.id) : Promise.resolve(null)]);
   return {
     me: publicPlayer(player),
     room: publicRoom(room, players.length),
     players: players.map(publicPlayer),
     details: publicSettings(room.settings),
     match,
+    wishlist,
+    matchWishlist,
+    wishlistLocked: isWishlistLocked(room),
   };
 }
 
@@ -232,6 +239,7 @@ async function roomByHostToken(token: string) {
 export async function getHostView(hostToken: string): Promise<HostView> {
   const room = await roomByHostToken(hostToken);
   const [players, rules] = await Promise.all([playersOf(room.id), rulesOf(room.id)]);
+  const counts = await wishlistCounts(players.map((p) => p.id));
   let unseal: ((s: string) => string) | null = null;
   try {
     unseal = hostUnsealer(hostToken, room.host_priv_enc);
@@ -245,6 +253,8 @@ export async function getHostView(hostToken: string): Promise<HostView> {
       linkSent: p.link_sent,
       // Host can re-share links but never sees matches.
       linkToken: unseal ? safeOpen(unseal, p.token_enc) : null,
+      // Counts only: the host never sees anyone's wishlist items.
+      wishlistCount: counts.get(p.id) ?? 0,
     })),
     rules,
   };
@@ -488,4 +498,66 @@ export async function hostDraw(hostToken: string) {
   if (result === "players_changed") throw new AppError("players_changed", 409);
   if (result !== "ok") throw new AppError("server_error", 500);
   await pingRoom(room.id, "drawn");
+}
+
+/* ---------- wishlists ---------- */
+
+const isWishlistLocked = (room: RoomRow) => !!room.settings.wishlistDue && Date.parse(room.settings.wishlistDue) < Date.now();
+
+async function wishlistOf(playerId: string): Promise<WishItem[]> {
+  const { data, error } = await db().from("wishlist").select("slot, title, url, note").eq("player_id", playerId).order("slot");
+  if (error) throw error;
+  return (data as (WishItem & { slot: number })[]).map(({ title, url, note }) => ({ title, url, note }));
+}
+
+async function wishlistCounts(playerIds: string[]) {
+  const counts = new Map<string, number>();
+  if (!playerIds.length) return counts;
+  const { data, error } = await db().from("wishlist").select("player_id").in("player_id", playerIds);
+  if (error) throw error;
+  for (const r of data as { player_id: string }[]) counts.set(r.player_id, (counts.get(r.player_id) ?? 0) + 1);
+  return counts;
+}
+
+function cleanWish(input: unknown): WishItem | null {
+  if (!input || typeof input !== "object") throw new AppError("bad_wish", 400);
+  const w = input as { title?: unknown; url?: unknown; note?: unknown };
+  const title = cleanText(w.title, LIMITS.wishTitle, "wish_title_too_long");
+  const url = cleanText(w.url, LIMITS.wishUrl, "bad_wish_url");
+  const note = cleanText(w.note, LIMITS.wishNote, "wish_note_too_long");
+  if (url && !isWishUrl(url)) throw new AppError("bad_wish_url", 400);
+  if (!title) {
+    if (url || note) throw new AppError("wish_title_required", 400);
+    return null; // an empty slot
+  }
+  return { title, url, note };
+}
+
+/** Replace a player's wishlist (up to 3 items, filled slots first). Locked after the due date. */
+export async function saveWishlist(token: string, input: { items?: unknown }) {
+  const { player, room } = await playerByToken(token);
+  if (isWishlistLocked(room)) throw new AppError("wishlist_locked", 409);
+  if (!Array.isArray(input.items) || input.items.length > LIMITS.wishes) throw new AppError("bad_wish", 400);
+  const items = input.items.map(cleanWish).filter((w): w is WishItem => w !== null);
+
+  const rows = items.map((w, i) => ({ player_id: player.id, slot: i + 1, title: w.title, url: w.url, note: w.note, updated_at: new Date().toISOString() }));
+  if (rows.length) {
+    const { error } = await db().from("wishlist").upsert(rows, { onConflict: "player_id,slot" });
+    if (error) throw error;
+  }
+  const { error } = await db().from("wishlist").delete().eq("player_id", player.id).gt("slot", rows.length);
+  if (error) throw error;
+  await pingRoom(room.id, "wishlist");
+  return items;
+}
+
+/* ---------- copy settings to a new room ---------- */
+
+/** For latecomers after the draw: a fresh room with the same settings and host seat (no players or rules). */
+export async function copyRoom(hostToken: string) {
+  const room = await roomByHostToken(hostToken);
+  const host = (await playersOf(room.id)).find((p) => p.is_host);
+  const { eventName, hostPlays: _hp, ...rest } = room.settings;
+  void _hp;
+  return createRoom({ game: room.game_type, eventName, hostPlays: !!host, hostName: host?.name, hostAvatar: host?.avatar }, rest);
 }

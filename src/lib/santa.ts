@@ -3,7 +3,19 @@
 export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "PHP", "SGD", "JPY", "INR", "MXN", "BRL", "ZAR", "CHF", "SEK", "NOK", "DKK", "PLN"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-export const LIMITS = { note: 200, budgetMax: 1_000_000, minPlayers: 3 } as const;
+export const LIMITS = { note: 200, budgetMax: 1_000_000, minPlayers: 3, wishTitle: 60, wishNote: 140, wishUrl: 500, wishes: 3 } as const;
+
+/** http(s) links only, as the PRD asks. Empty is fine (links are optional). */
+export function isWishUrl(u: string) {
+  if (!u) return true;
+  if (!/^https?:\/\//i.test(u) || u.length > LIMITS.wishUrl) return false;
+  try {
+    const url = new URL(u);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
 
 const REGION_CURRENCY: Record<string, Currency> = {
   US: "USD",

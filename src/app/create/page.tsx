@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Gift } from "lucide-react";
+import { Check, Gift } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -8,7 +8,8 @@ import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { Spinner } from "@/components/PartyLoader";
 import { Loading } from "@/components/RoomEnded";
-import { CopyButton, Doodle, FloatingDoodles, Phone, Sheet, Sticker, Toggle, TopBar } from "@/components/ui";
+import { SaveHostLinkSheet } from "@/components/SaveHostLink";
+import { FloatingDoodles, Phone, Toggle, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { saveSeat } from "@/lib/client/seats";
 import { GAMES } from "@/lib/games";
@@ -34,9 +35,7 @@ function CreateRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
-  const [saved, setSaved] = useState(false);
 
-  const hostLink = created ? `${window.location.origin}/h/${created.hostToken}` : "";
   const canSubmit = eventName.trim() && (!hostPlays || (name.trim() && avatar));
 
   async function submit() {
@@ -149,34 +148,7 @@ function CreateRoom() {
         </button>
       </form>
 
-      <Sheet open={!!created} onClose={() => {}} dismissible={false} title={t("saveTitle")}>
-        <div className="relative mb-4 flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-cherry p-3 text-white">
-          <AlertTriangle className="size-7 shrink-0" strokeWidth={2.5} />
-          <p className="font-bold">{t("saveWarning")}</p>
-        </div>
-        <div className="relative rounded-2xl border-[3px] border-ink bg-white p-3">
-          <Doodle kind="sparkle" color="#ffd43b" className="absolute -top-3 -left-3 size-7" />
-          <p className="font-mono text-sm break-all">{hostLink}</p>
-          <div className="mt-3 flex gap-2">
-            <CopyButton text={hostLink} label={t("copyHostLink")} className="btn btn-sm btn-dark flex-1" />
-            <button type="button" className="btn btn-sm flex-1" onClick={() => navigator.share?.({ title: t("shareTitle"), url: hostLink }).catch(() => {})}>
-              {t("sendToMyself")}
-            </button>
-          </div>
-        </div>
-        <label className="mt-4 flex cursor-pointer items-center gap-3 font-bold">
-          <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-6 accent-orange" />
-          {t("savedCheck")}
-        </label>
-        <button className="btn btn-primary mt-4 w-full" disabled={!saved} onClick={() => created && router.push(`/h/${created.hostToken}`)}>
-          {t("openRoom")}
-        </button>
-        <div className="mt-3 text-center">
-          <Sticker tilt={-3} color="bg-lilac">
-            {t("bookmark")}
-          </Sticker>
-        </div>
-      </Sheet>
+      <SaveHostLinkSheet hostToken={created?.hostToken ?? null} onOpen={(h) => router.push(`/h/${h}`)} />
     </Phone>
   );
 }

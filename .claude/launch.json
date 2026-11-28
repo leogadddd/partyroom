@@ -18,6 +18,15 @@
         "set -a; . ./.env.local.supabase-local; set +a; exec npx next dev -p ${PORT:-3010}"
       ],
       "port": 3010
+    },
+    {
+      "name": "partyroom-local-prod",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "set -a; . ./.env.local.supabase-local; set +a; exec npx next start -p ${PORT:-3020}"
+      ],
+      "port": 3020
     }
   ]
 }

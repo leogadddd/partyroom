@@ -1,15 +1,16 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, Clock, Eye, EyeOff, Gift, Wallet } from "lucide-react";
+import { CalendarDays, Clock, Eye, EyeOff, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { GiftBox } from "@/components/GiftBox";
 import { formatDay, formatDue } from "@/components/santa/HostSetup";
+import { MatchWishlist } from "@/components/santa/Wishlist";
 import { Confetti, Doodle, Sticker } from "@/components/ui";
 import { formatMoney } from "@/lib/santa";
-import type { PublicPlayer, PublicSettings } from "@/lib/types";
+import type { PublicPlayer, PublicSettings, WishItem } from "@/lib/types";
 
 /** Per-link memory on this device: was the gift unwrapped, is the name hidden. Client-only (rendered after data loads). */
 function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
@@ -33,7 +34,7 @@ function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
 }
 
 /** The player's match: tap the gift to unwrap, then a hide toggle for showing the phone around. */
-export function Reveal({ token, match, details }: { token: string; match: PublicPlayer | null; details: PublicSettings }) {
+export function Reveal({ token, match, details, matchWishlist }: { token: string; match: PublicPlayer | null; details: PublicSettings; matchWishlist: WishItem[] | null }) {
   const t = useTranslations("reveal");
   const [open, setOpen] = useLocalFlag(`partyroom:unwrapped:${token}`);
   const [hidden, setHidden] = useLocalFlag(`partyroom:hidden:${token}`);
@@ -105,10 +106,7 @@ export function Reveal({ token, match, details }: { token: string; match: Public
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
           <Details details={details} />
           <h2 className="mt-7 mb-3 font-display text-2xl font-semibold">{hidden ? t("wishlistTitleHidden") : t("wishlistTitle", { name: match.name })}</h2>
-          <div className="rounded-2xl border-[3px] border-dashed border-ink/50 bg-white/60 p-5 text-center">
-            <Gift className="mx-auto size-10 text-ink-soft" />
-            <p className="mt-2 font-semibold text-ink-soft">{t("wishlistSoon")}</p>
-          </div>
+          <MatchWishlist name={match.name} items={matchWishlist} due={details.wishlistDue} hidden={hidden} />
         </motion.div>
       )}
     </>

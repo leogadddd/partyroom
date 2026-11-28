@@ -27,9 +27,23 @@ export type PublicPlayer = { id: string; name: string; avatar: string; isManual:
 export type PublicSettings = Pick<RoomSettings, "budget" | "wishlistDue" | "exchangeDate" | "note">;
 
 /** match: who this player gives to; only present once names are drawn. */
-export type PlayerView = { me: PublicPlayer; room: PublicRoom; players: PublicPlayer[]; details: PublicSettings; match: PublicPlayer | null };
+/** One wishlist item. Exactly up to 3 per player. */
+export type WishItem = { title: string; url: string | null; note: string | null };
 
-export type HostPlayer = PublicPlayer & { linkSent: boolean; linkToken: string | null };
+export type PlayerView = {
+  me: PublicPlayer;
+  room: PublicRoom;
+  players: PublicPlayer[];
+  details: PublicSettings;
+  match: PublicPlayer | null;
+  wishlist: WishItem[];
+  /** The match's wishlist, once names are drawn. */
+  matchWishlist: WishItem[] | null;
+  /** True after the host's due date: wishlists are read-only. */
+  wishlistLocked: boolean;
+};
+
+export type HostPlayer = PublicPlayer & { linkSent: boolean; linkToken: string | null; wishlistCount: number };
 
 /** A can't-draw rule: a can't draw b (and b can't draw a when both). */
 export type HostRule = { a: string; b: string; both: boolean };
