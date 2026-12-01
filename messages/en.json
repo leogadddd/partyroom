@@ -535,13 +535,13 @@
     "pickedFrom": "picked from {count}",
     "team": "Team {n}",
     "dieType": "Dice",
-    "howManyDice": "How many",
-    "modePick": "Pick someone",
-    "modeTeams": "Make teams",
+    "howManyDice": "How many dice",
+    "modePick": "Pick",
+    "modeTeams": "Teams",
     "names": "Names",
     "slices": "Slices",
-    "howManyPick": "How many to pick",
-    "howManyTeams": "How many teams",
+    "howManyPick": "How many",
+    "howManyTeams": "Teams",
     "count": "{count}/{max}",
     "onePerLine": "One per line",
     "go": {
@@ -555,6 +555,18 @@
     "soloNote": "Just you on this phone. Nothing is saved.",
     "anyoneCanPlay": "Anyone in the room can play. Everyone sees it live.",
     "host": "Host",
-    "joinTitle": "Get everyone in"
+    "joinTitle": "Get everyone in",
+    "mode": "Mode",
+    "rolled": "{n}!",
+    "done": "Done",
+    "idle": {
+      "coin": "call it!",
+      "dice": "feeling lucky?",
+      "picker": "who's it gonna be?",
+      "wheel": "give me a spin!"
+    },
+    "invite": "Invite",
+    "inviteTitle": "Invite people",
+    "here": "{count, plural, =0 {Nobody yet} one {# here} other {# here}}"
   }
 }

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ToolControls } from "@/components/tools/ToolControls";
+import { ToolScreen } from "@/components/tools/ToolScreen";
 import { ToolStage } from "@/components/tools/ToolStage";
 import { api } from "@/lib/client/api";
 import { defaultInput, type ToolId, type ToolInput, type ToolPlay, type ToolResult } from "@/lib/tools";
@@ -26,14 +27,17 @@ export function ToolPanel({
   players,
   playUrl,
   onPlayed,
-  big = false,
+  top,
+  bottom,
 }: {
   tool: ToolId;
   play: ToolPlay | null;
   players: { id: string; name: string }[];
   playUrl: string;
   onPlayed: (p: ToolPlay) => void;
-  big?: boolean;
+  /** Header and footer rows of the one-screen frame. */
+  top: React.ReactNode;
+  bottom?: React.ReactNode;
 }) {
   const t = useTranslations("tools");
   const te = useTranslations("errors");
@@ -54,15 +58,16 @@ export function ToolPanel({
   const who = (by: string) => (by === "host" ? t("host") : (players.find((p) => p.id === by)?.name ?? null));
 
   return (
-    <div className="md:grid md:grid-cols-[1.2fr_1fr] md:items-start md:gap-6">
-      <section className="card overflow-hidden bg-cream-deep p-4">
-        <ToolStage play={play} who={who} big={big} />
-      </section>
-      <div className="mt-5 md:mt-0">
-        <ToolControls input={input} setInput={setInput} onPlay={go} busy={busy} />
-        {error && <p className="mt-2 font-bold text-cherry">{te.has(error) ? te(error) : te("generic")}</p>}
-        <p className="mt-3 text-center text-sm font-semibold text-ink-soft">{t("anyoneCanPlay")}</p>
-      </div>
-    </div>
+    <ToolScreen
+      top={top}
+      bottom={bottom}
+      stage={<ToolStage tool={tool} play={play} who={who} />}
+      controls={
+        <>
+          <ToolControls input={input} setInput={setInput} onPlay={go} busy={busy} />
+          {error && <p className="mt-2 text-center font-bold text-cherry">{te.has(error) ? te(error) : te("generic")}</p>}
+        </>
+      }
+    />
   );
 }

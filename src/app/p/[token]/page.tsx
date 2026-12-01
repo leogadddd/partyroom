@@ -83,6 +83,82 @@ function PlayerPage() {
   const showing = drawn && !opened;
   const tool = isToolId(room.gameType) ? room.gameType : null;
 
+  const sheets = (
+    <>
+      <Sheet open={sheet === "look"} onClose={() => setSheet(null)} title={t("changeLook")}>
+        {/* Stays open so you can try a few; Done closes it. */}
+        <AvatarPicker
+          value={me.avatar}
+          onChange={async (avatar) => {
+            setView({ ...view, me: { ...me, avatar }, players: players.map((p) => (p.id === me.id ? { ...p, avatar } : p)) });
+            const res = await api<PlayerView>(`/api/p/${token}`, { method: "PATCH", body: { avatar } });
+            if (res.ok) setView(res.data);
+            else load();
+          }}
+          size={64}
+        />
+        <button type="button" className="btn btn-primary mt-5 w-full" onClick={() => setSheet(null)}>
+          <Check className="size-5" strokeWidth={3} /> {t("done")}
+        </button>
+      </Sheet>
+
+      <PlayerSettings
+        key={`settings-${sheet === "settings"}`}
+        open={sheet === "settings"}
+        onClose={() => setSheet(null)}
+        token={token}
+        view={view}
+        onLook={() => setSheet("look")}
+        onRenamed={(v) => setView(v)}
+        onLeft={() => {
+          forgetSeat(token);
+          router.replace("/");
+        }}
+      />
+    </>
+  );
+
+  // Coin, dice, picker, wheel: one screen, no scrolling.
+  if (tool)
+    return (
+      <>
+        <ReactionFloats floats={reactions.floats} />
+        <ToolPanel
+          tool={tool}
+          play={view.details.play ?? null}
+          players={players}
+          playUrl={`/api/p/${token}/play`}
+          onPlayed={(play) => setView((v) => (v ? { ...v, details: { ...v.details, play } } : v))}
+          top={
+            <>
+              <TopBar
+                title={room.eventName}
+                toggles={false}
+                right={
+                  <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
+                    <Settings2 className="size-5" strokeWidth={2.5} />
+                  </button>
+                }
+              />
+              <WhoStrip players={players} meId={me.id} onMe={() => setSheet("look")} />
+            </>
+          }
+          bottom={
+            <div className="-mx-4 shrink-0 border-t-[3px] border-edge bg-cream/95 px-4 py-1.5 md:-mx-8 md:px-8">
+              <ReactionBar
+                className="mx-auto max-w-md md:max-w-3xl"
+                onReact={(e) => {
+                  reactions.show(e, me);
+                  sendReaction({ pid: me.id, e });
+                }}
+              />
+            </div>
+          }
+        />
+        {sheets}
+      </>
+    );
+
   return (
     <Phone size="md" className="pr-enter pb-44">
       <ReactionFloats floats={reactions.floats} />
@@ -97,19 +173,8 @@ function PlayerPage() {
         }
       />
 
-      {tool && (
-        <ToolPanel
-          tool={tool}
-          play={view.details.play ?? null}
-          players={players}
-          playUrl={`/api/p/${token}/play`}
-          onPlayed={(play) => setView((v) => (v ? { ...v, details: { ...v.details, play } } : v))}
-        />
-      )}
-
       {/* Phones: who's here first, then the waiting card. Wider screens: side by side. */}
-      <div className={tool ? "mt-8" : "flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8"}>
-        {!tool && (
+      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8">
         <div className={drawn ? "" : "mt-6 md:mt-0"}>
           {isNew && (
             <section className="card relative mb-6 hidden bg-pink p-4 md:block">
@@ -154,8 +219,6 @@ function PlayerPage() {
           </section>
           )}
         </div>
-
-        )}
 
         <div className={drawn ? "" : "order-first md:order-none"}>
           <div className={`mb-3 flex items-center justify-between md:mt-0 ${drawn ? "mt-6" : ""}`}>
@@ -210,37 +273,38 @@ function PlayerPage() {
         </div>
       </div>
 
-      <Sheet open={sheet === "look"} onClose={() => setSheet(null)} title={t("changeLook")}>
-        {/* Stays open so you can try a few; Done closes it. */}
-        <AvatarPicker
-          value={me.avatar}
-          onChange={async (avatar) => {
-            setView({ ...view, me: { ...me, avatar }, players: players.map((p) => (p.id === me.id ? { ...p, avatar } : p)) });
-            const res = await api<PlayerView>(`/api/p/${token}`, { method: "PATCH", body: { avatar } });
-            if (res.ok) setView(res.data);
-            else load();
-          }}
-          size={64}
-        />
-        <button type="button" className="btn btn-primary mt-5 w-full" onClick={() => setSheet(null)}>
-          <Check className="size-5" strokeWidth={3} /> {t("done")}
-        </button>
-      </Sheet>
-
-      <PlayerSettings
-        key={`settings-${sheet === "settings"}`}
-        open={sheet === "settings"}
-        onClose={() => setSheet(null)}
-        token={token}
-        view={view}
-        onLook={() => setSheet("look")}
-        onRenamed={(v) => setView(v)}
-        onLeft={() => {
-          forgetSeat(token);
-          router.replace("/");
-        }}
-      />
+      {sheets}
     </Phone>
+  );
+}
+
+/** A one-line "who's here" for tool rooms: avatars in a row, yours first with a pencil. */
+function WhoStrip({ players, meId, onMe }: { players: PlayerView["players"]; meId: string; onMe: () => void }) {
+  const tt = useTranslations("tools");
+  const tl = useTranslations("lobby");
+  const ordered = [...players].sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : 0));
+  const shown = ordered.slice(0, 7);
+  return (
+    <div className="mb-3 flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center -space-x-2">
+        {shown.map((p) =>
+          p.id === meId ? (
+            <button key={p.id} type="button" onClick={onMe} className="relative z-10 shrink-0 rounded-[14px]" aria-label={tl("changeLook")}>
+              <Avatar id={p.avatar} size={44} ring />
+              <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-edge bg-orange text-white">
+                <Pencil className="size-2.5" strokeWidth={3} />
+              </span>
+            </button>
+          ) : (
+            <Avatar key={p.id} id={p.avatar} size={40} className="shrink-0" />
+          ),
+        )}
+        {players.length > shown.length && <span className="chip relative ml-3 shrink-0">+{players.length - shown.length}</span>}
+      </div>
+      <span className="chip shrink-0 bg-mint">
+        <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tt("here", { count: players.length })}
+      </span>
+    </div>
   );
 }
 

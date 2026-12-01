@@ -80,7 +80,8 @@ export function TopBar({ title, back, right, toggles = true }: { title?: ReactNo
           <ArrowLeft className="size-5" strokeWidth={2.75} />
         </Link>
       ) : (
-        <Link href="/" className="font-display text-2xl font-bold tracking-tight">
+        // On phones the page title needs the room more than the logo does.
+        <Link href="/" className={`shrink-0 font-display text-2xl font-bold tracking-tight ${title ? "hidden sm:inline" : ""}`}>
           {t("brand")}
           <span className="text-orange">.</span>
         </Link>

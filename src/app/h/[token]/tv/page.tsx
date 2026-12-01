@@ -199,8 +199,8 @@ function TvScreen() {
 
           {tool ? (
             <section className="min-w-0">
-              <div className="card bg-white/80 p-6 backdrop-blur">
-                <ToolStage play={view.details.play ?? null} big who={(by) => (by === "host" ? tt("host") : (players.find((p) => p.id === by)?.name ?? null))} />
+              <div className="card h-[62vh] bg-white/80 p-6 backdrop-blur">
+                <ToolStage tool={tool} play={view.details.play ?? null} big who={(by) => (by === "host" ? tt("host") : (players.find((p) => p.id === by)?.name ?? null))} />
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="font-display text-2xl font-semibold">{players.length ? t("here", { count: players.length }) : t("empty")}</span>

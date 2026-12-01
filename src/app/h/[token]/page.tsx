@@ -9,6 +9,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { SoundToggle } from "@/components/SoundToggle";
 import { ToolPanel } from "@/components/tools/ToolPanel";
 import { isToolId, type ToolId, type ToolPlay } from "@/lib/tools";
 import { ReactionFloats, useReactionFloats } from "@/components/Reactions";
@@ -535,71 +537,103 @@ function ToolHost({
 }) {
   const t = useTranslations("host");
   const tt = useTranslations("tools");
-  const tc = useTranslations("common");
+  const tl = useTranslations("lobby");
   const { room, players } = view;
   const me = players.find((p) => p.isHost);
+  const [sheet, setSheet] = useState<null | "invite" | "settings">(null);
+  const origin = new URL(joinUrl).origin;
+  const btn = "icon-btn size-10 sm:size-12";
   return (
-    <Phone size="lg" className="pr-enter">
+    <>
       {toast}
       {floats}
-      <TopBar
-        right={
-          <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={onTv}>
-            <Tv className="size-5" strokeWidth={2.5} />
+      <ToolPanel
+        tool={tool}
+        play={room.settings.play ?? null}
+        players={players}
+        playUrl={`/api/h/${token}/play`}
+        onPlayed={onPlayed}
+        top={
+          <TopBar
+            title={room.eventName}
+            toggles={false}
+            right={
+              <>
+                <button className={btn} aria-label={tt("invite")} title={tt("invite")} onClick={() => setSheet("invite")}>
+                  <UserPlus className="size-5" strokeWidth={2.5} />
+                </button>
+                <button className={btn} aria-label={t("tvMode")} title={t("tvMode")} onClick={onTv}>
+                  <Tv className="size-5" strokeWidth={2.5} />
+                </button>
+                <button className={btn} aria-label={t("settings")} title={t("settings")} onClick={() => setSheet("settings")}>
+                  <Settings2 className="size-5" strokeWidth={2.5} />
+                </button>
+              </>
+            }
+          />
+        }
+        bottom={
+          <button type="button" onClick={() => setSheet("invite")} className="mb-3 flex shrink-0 items-center gap-2 text-left">
+            <span className="flex min-w-0 flex-1 items-center -space-x-2">
+              {players.slice(0, 8).map((p) => (
+                <Avatar key={p.id} id={p.avatar} size={38} className="shrink-0" />
+              ))}
+              {players.length === 0 && <span className="font-semibold text-ink-soft">{t("noPlayers")}</span>}
+            </span>
+            <span className="chip shrink-0 bg-mint">
+              <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tt("here", { count: players.length })}
+            </span>
           </button>
         }
       />
-      <h1 className="mb-5 font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
 
-      <ToolPanel tool={tool} play={room.settings.play ?? null} players={players} playUrl={`/api/h/${token}/play`} onPlayed={onPlayed} />
-
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <section className="card relative flex items-center gap-4 bg-sky p-4">
-          <Sticker className="absolute -top-3 -left-2" tilt={-6}>
-            {t("joinHere")}
-          </Sticker>
-          <div className="qr-paper shrink-0 rounded-2xl border-[3px] border-edge p-2">
-            <QRCodeSVG value={joinUrl} size={96} fgColor="#231b16" />
+      <Sheet open={sheet === "invite"} onClose={() => setSheet(null)} title={tt("inviteTitle")}>
+        <div className="flex flex-col items-center text-center">
+          <div className="qr-paper rounded-2xl border-[3px] border-edge p-3">
+            <QRCodeSVG value={joinUrl} size={200} fgColor="#231b16" />
           </div>
-          <div className="min-w-0">
-            <p className="label">{t("roomCode")}</p>
-            <p className="font-display text-3xl font-bold tracking-wide whitespace-nowrap">{room.code}</p>
-            <p className="truncate text-sm font-bold text-ink-soft">{new URL(joinUrl).host}</p>
-          </div>
-        </section>
-        <section className="card space-y-3 bg-butter p-4">
-          <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
-          <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
-          <CopyButton text={`${new URL(joinUrl).origin}/h/${token}`} className="btn btn-sm btn-dark" />
-          {me?.linkToken && (
-            <Link href={`/p/${me.linkToken}`} className="btn btn-sm ml-2">
-              {t("yourPlayerLink")}
-            </Link>
-          )}
-        </section>
-      </div>
-
-      <div className="mt-8 mb-3 flex items-center justify-between">
-        <h2 className="font-display text-2xl font-semibold">
-          {t("players")} <span className="text-ink-soft">{players.length}</span>
-        </h2>
-        <span className="chip bg-mint">
-          <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
-        </span>
-      </div>
-      {players.length === 0 ? (
-        <p className="font-semibold text-ink-soft">{tt("joinTitle")}: {t("noPlayers")}</p>
-      ) : (
-        <div className="flex flex-wrap gap-3">
-          {players.map((p) => (
-            <span key={p.id} className="chip gap-2 py-1 pr-3 pl-1">
-              <Avatar id={p.avatar} size={36} />
-              <span className="font-bold">{p.name}</span>
-            </span>
-          ))}
+          <p className="label mt-4">{t("roomCode")}</p>
+          <p className="font-display text-5xl font-bold tracking-wide">{room.code}</p>
+          <p className="text-sm font-bold text-ink-soft">{new URL(joinUrl).host}</p>
+          <CopyButton text={joinUrl} className="btn btn-sm mt-4" />
         </div>
-      )}
-    </Phone>
+        {players.length > 0 && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {players.map((p) => (
+              <span key={p.id} className="chip gap-2 py-1 pr-3 pl-1">
+                <Avatar id={p.avatar} size={30} alive={false} />
+                <span className="font-bold">{p.name}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === "settings"} onClose={() => setSheet(null)} title={t("settings")}>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-2xl border-[3px] border-edge bg-white px-4 py-3">
+            <span className="flex-1 font-display text-lg font-semibold">{tl("sound")}</span>
+            <SoundToggle className="size-10" />
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border-[3px] border-edge bg-white px-4 py-3">
+            <span className="flex-1 font-display text-lg font-semibold">{tl("theme")}</span>
+            <ThemeToggle className="size-10" />
+          </div>
+          <div className="rounded-2xl border-[3px] border-edge bg-butter p-3">
+            <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
+            <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <CopyButton text={`${origin}/h/${token}`} className="btn btn-sm btn-dark" />
+              {me?.linkToken && (
+                <Link href={`/p/${me.linkToken}`} className="btn btn-sm">
+                  {t("yourPlayerLink")}
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </Sheet>
+    </>
   );
 }
 
