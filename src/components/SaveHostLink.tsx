@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { EyeOff, Gamepad2, Send, Smartphone, Tv } from "lucide-react";
+import { EyeOff, Gamepad2, Smartphone, Tv } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
@@ -47,7 +47,6 @@ export function SaveHostLinkSheet({
   if (!hostToken || !origin) return null;
   const hostLink = `${origin}/h/${hostToken}`;
   const tvHref = `/h/${hostToken}/tv`;
-  const share = () => navigator.share?.({ title: t("shareTitle"), url: hostLink }).catch(() => {});
 
   return (
     <motion.div
@@ -102,12 +101,7 @@ export function SaveHostLinkSheet({
               <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={2.75} /> {t("caution")}
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <CopyButton text={hostLink} label={t("copy")} className="btn btn-sm min-w-36 flex-1 whitespace-nowrap" />
-              <button type="button" className="btn btn-sm min-w-36 flex-1 whitespace-nowrap" onClick={share}>
-                <Send className="size-4" strokeWidth={2.5} /> {t("send")}
-              </button>
-            </div>
+            <CopyButton text={hostLink} label={t("copy")} className="btn btn-sm mt-4 w-full" />
             <p className="mt-2 text-center text-xs font-bold text-ink-soft">{t("backup")}</p>
           </motion.section>
 

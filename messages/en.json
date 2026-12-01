@@ -144,15 +144,7 @@
     "yourLook": "Your look",
     "laterNote": "Budget, dates, rules and a note come with the Secret Santa setup. All optional.",
     "submit": "Create room",
-    "creating": "Creating…",
-    "saveTitle": "Save your host link",
-    "saveWarning": "This link is the only way back to your host controls. We can't recover it.",
-    "copyHostLink": "Copy host link",
-    "sendToMyself": "Send to myself",
-    "shareTitle": "My Partyroom host link",
-    "savedCheck": "I saved it somewhere safe",
-    "openRoom": "Open my room",
-    "bookmark": "psst… bookmark it too"
+    "creating": "Creating…"
   },
   "join": {
     "title": "Join a room",
@@ -499,17 +491,15 @@
     "controlsTitle": "Your host controls",
     "scanTitle": "Scan with your phone",
     "scanBody": "Run the party from your pocket: add people, set the budget, draw names. Opening it also saves it on that phone.",
-    "phoneBody": "This link is how you get back to your controls. Bookmark it or send it to yourself.",
+    "phoneBody": "This link is how you get back to your controls. Bookmark it or copy it somewhere safe.",
     "caution": "Only for you. Anyone with this link can run your room, and we can't send you a new one.",
     "copy": "Copy link",
-    "send": "Send to myself",
     "backup": "Back it up somewhere: it's the only way back in.",
     "tvTitle": "Start TV mode",
     "tvBody": "Use this screen as the TV: guests scan to join and see the draw live.",
     "controlsHere": "Open controls on this screen",
     "openControls": "Open my controls",
     "tvHere": "Use this screen as the TV",
-    "tvLater": "You can open TV mode anytime from your controls.",
-    "shareTitle": "My Partyroom host link"
+    "tvLater": "You can open TV mode anytime from your controls."
   }
 }
