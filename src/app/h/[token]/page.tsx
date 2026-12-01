@@ -9,6 +9,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
+import { ToolPanel } from "@/components/tools/ToolPanel";
+import { isToolId, type ToolId, type ToolPlay } from "@/lib/tools";
 import { ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { Spinner } from "@/components/PartyLoader";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
@@ -137,6 +139,21 @@ function HostDashboard() {
       })
       .catch(() => toast.show(ttv("opened")));
   }
+
+  // Coin, dice, picker, wheel: a simpler room with no Santa setup.
+  if (isToolId(room.gameType))
+    return (
+      <ToolHost
+        tool={room.gameType}
+        view={view}
+        token={token}
+        joinUrl={joinUrl}
+        onTv={openTv}
+        onPlayed={(play) => setView({ ...view, room: { ...room, settings: { ...room.settings, play } } })}
+        toast={toast.node}
+        floats={<ReactionFloats floats={reactions.floats} />}
+      />
+    );
 
   const setSent = async (p: HostPlayer, linkSent: boolean) => {
     setView({ ...view, players: players.map((x) => (x.id === p.id ? { ...x, linkSent } : x)) });
@@ -494,6 +511,95 @@ function PlayerMenu({
         </div>
       )}
     </Sheet>
+  );
+}
+
+function ToolHost({
+  tool,
+  view,
+  token,
+  joinUrl,
+  onTv,
+  onPlayed,
+  toast,
+  floats,
+}: {
+  tool: ToolId;
+  view: HostView;
+  token: string;
+  joinUrl: string;
+  onTv: () => void;
+  onPlayed: (p: ToolPlay) => void;
+  toast: React.ReactNode;
+  floats: React.ReactNode;
+}) {
+  const t = useTranslations("host");
+  const tt = useTranslations("tools");
+  const tc = useTranslations("common");
+  const { room, players } = view;
+  const me = players.find((p) => p.isHost);
+  return (
+    <Phone size="lg" className="pr-enter">
+      {toast}
+      {floats}
+      <TopBar
+        right={
+          <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={onTv}>
+            <Tv className="size-5" strokeWidth={2.5} />
+          </button>
+        }
+      />
+      <h1 className="mb-5 font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
+
+      <ToolPanel tool={tool} play={room.settings.play ?? null} players={players} playUrl={`/api/h/${token}/play`} onPlayed={onPlayed} />
+
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <section className="card relative flex items-center gap-4 bg-sky p-4">
+          <Sticker className="absolute -top-3 -left-2" tilt={-6}>
+            {t("joinHere")}
+          </Sticker>
+          <div className="qr-paper shrink-0 rounded-2xl border-[3px] border-edge p-2">
+            <QRCodeSVG value={joinUrl} size={96} fgColor="#231b16" />
+          </div>
+          <div className="min-w-0">
+            <p className="label">{t("roomCode")}</p>
+            <p className="font-display text-3xl font-bold tracking-wide whitespace-nowrap">{room.code}</p>
+            <p className="truncate text-sm font-bold text-ink-soft">{new URL(joinUrl).host}</p>
+          </div>
+        </section>
+        <section className="card space-y-3 bg-butter p-4">
+          <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
+          <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
+          <CopyButton text={`${new URL(joinUrl).origin}/h/${token}`} className="btn btn-sm btn-dark" />
+          {me?.linkToken && (
+            <Link href={`/p/${me.linkToken}`} className="btn btn-sm ml-2">
+              {t("yourPlayerLink")}
+            </Link>
+          )}
+        </section>
+      </div>
+
+      <div className="mt-8 mb-3 flex items-center justify-between">
+        <h2 className="font-display text-2xl font-semibold">
+          {t("players")} <span className="text-ink-soft">{players.length}</span>
+        </h2>
+        <span className="chip bg-mint">
+          <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+        </span>
+      </div>
+      {players.length === 0 ? (
+        <p className="font-semibold text-ink-soft">{tt("joinTitle")}: {t("noPlayers")}</p>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          {players.map((p) => (
+            <span key={p.id} className="chip gap-2 py-1 pr-3 pl-1">
+              <Avatar id={p.avatar} size={36} />
+              <span className="font-bold">{p.name}</span>
+            </span>
+          ))}
+        </div>
+      )}
+    </Phone>
   );
 }
 

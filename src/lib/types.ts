@@ -1,3 +1,5 @@
+import type { ToolPlay } from "@/lib/tools";
+
 /** Shapes shared by API routes and client pages. Never includes tokens of other players, except linkToken in the host view. */
 
 export type RoomSettings = {
@@ -9,6 +11,8 @@ export type RoomSettings = {
   note?: string | null;
   /** Optional join password. Host-only: never sent to players or the TV. */
   password?: string | null;
+  /** Quick tools (coin, dice, picker, wheel): the latest play, shown on every screen. */
+  play?: ToolPlay | null;
 };
 
 export type PublicRoom = {
@@ -28,7 +32,7 @@ export type PublicRoom = {
 export type PublicPlayer = { id: string; name: string; avatar: string; isManual: boolean; isHost: boolean };
 
 /** What every player may see of the host's settings. */
-export type PublicSettings = Pick<RoomSettings, "budget" | "wishlistDue" | "exchangeDate" | "note">;
+export type PublicSettings = Pick<RoomSettings, "budget" | "wishlistDue" | "exchangeDate" | "note" | "play">;
 
 /** match: who this player gives to; only present once names are drawn. */
 /** One wishlist item. Exactly up to 3 per player. */

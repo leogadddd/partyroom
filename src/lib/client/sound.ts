@@ -105,6 +105,22 @@ const SOUNDS = {
     tone(330, 0, 0.22, { type: "triangle", vol: 0.22, slide: 2.2 });
     tone(990, 0.12, 0.14, { vol: 0.08, slide: 1.3 });
   },
+  /** Wheel or picker ticking past an option. */
+  tick: () => tone(1800, 0, 0.03, { type: "square", vol: 0.05 }),
+  /** Coin leaves the thumb. */
+  flip: () => {
+    tone(700, 0, 0.25, { type: "triangle", vol: 0.12, slide: 2.4 });
+    noise(0, 0.2, { vol: 0.06, from: 3000, to: 6000, q: 2 });
+  },
+  /** Dice clattering on the table. */
+  roll: () => {
+    for (let i = 0; i < 6; i++) noise(i * 0.07 + Math.random() * 0.03, 0.05, { vol: 0.18, from: 1500, to: 900, q: 4 });
+  },
+  /** A result lands. */
+  ding: () => {
+    tone(1047, 0, 0.5, { type: "triangle", vol: 0.2 });
+    tone(1568, 0.08, 0.6, { vol: 0.1 });
+  },
   /** A reaction floats up. */
   pop: () => tone(520 + Math.random() * 260, 0, 0.09, { type: "sine", vol: 0.14, slide: 1.8 }),
   /** Someone joined the room. */

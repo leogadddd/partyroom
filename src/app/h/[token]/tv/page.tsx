@@ -8,6 +8,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
+import { ToolStage } from "@/components/tools/ToolStage";
+import { isToolId } from "@/lib/tools";
 import { REACTIONS, ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { CopyButton, Doodle, FloatingDoodles, Sheet, Sticker } from "@/components/ui";
@@ -63,6 +65,8 @@ function useArrivals(players: PublicPlayer[] | undefined) {
 function TvScreen() {
   const { token } = useParams<{ token: string }>();
   const t = useTranslations("tv");
+  const tt = useTranslations("tools");
+  const tg = useTranslations("games");
   const [view, setView] = useState<TvView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
@@ -105,6 +109,7 @@ function TvScreen() {
   const origin = window.location.origin;
   const joinUrl = `${origin}/j/${room.code}`;
   const lobby = room.status === "lobby";
+  const tool = isToolId(room.gameType) ? room.gameType : null;
 
   function start() {
     setStarted(true);
@@ -156,7 +161,7 @@ function TvScreen() {
         <div className="flex flex-wrap items-end gap-4 pr-32">
           <h1 className="font-display text-6xl leading-none font-bold lg:text-8xl">{room.eventName}</h1>
           <Sticker tilt={-5} className="mb-2 text-2xl">
-            {t("secret")}
+            {tool ? tg(`${tool}.name`) : t("secret")}
           </Sticker>
         </div>
 
@@ -192,6 +197,22 @@ function TvScreen() {
             )}
           </motion.section>
 
+          {tool ? (
+            <section className="min-w-0">
+              <div className="card bg-white/80 p-6 backdrop-blur">
+                <ToolStage play={view.details.play ?? null} big who={(by) => (by === "host" ? tt("host") : (players.find((p) => p.id === by)?.name ?? null))} />
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <span className="font-display text-2xl font-semibold">{players.length ? t("here", { count: players.length }) : t("empty")}</span>
+                {players.map((p) => (
+                  <motion.span key={p.id} layout initial={{ scale: 0.3 }} animate={{ scale: 1 }} className="chip gap-2 py-1 pr-3 pl-1 text-lg">
+                    <Avatar id={p.avatar} size={40} />
+                    {p.name}
+                  </motion.span>
+                ))}
+              </div>
+            </section>
+          ) : (
           <section className="min-w-0">
             <p className="mb-6 font-display text-4xl font-semibold">
               {players.length ? t("here", { count: players.length }) : t("empty")}
@@ -217,6 +238,7 @@ function TvScreen() {
               </AnimatePresence>
             </div>
           </section>
+          )}
         </div>
 
         <div className="mt-8 flex items-center justify-center gap-3 font-display text-2xl font-semibold">

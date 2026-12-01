@@ -144,7 +144,8 @@
     "yourLook": "Your look",
     "laterNote": "Budget, dates, rules and a note come with the Secret Santa setup. All optional.",
     "submit": "Create room",
-    "creating": "Creating…"
+    "creating": "Creating…",
+    "eventNameTools": "Game night"
   },
   "join": {
     "title": "Join a room",
@@ -432,7 +433,13 @@
     "wishlist_locked": "Wishlists are locked now. Your Santa is already shopping!",
     "wrong_password": "That's not the password. Ask the host!",
     "password_too_long": "Keep the password to 32 characters or fewer.",
-    "bad_password": "That password won't work."
+    "bad_password": "That password won't work.",
+    "need_two": "Add at least two.",
+    "bad_count": "Check how many.",
+    "too_many": "That's too many.",
+    "bad_dice": "Pick a die.",
+    "bad_list": "Check the list.",
+    "wrong_game": "That doesn't work in this room."
   },
   "avatars": {
     "bear": "Bear",
@@ -516,5 +523,38 @@
     "openControls": "Open my controls",
     "tvHere": "Use this screen as the TV",
     "tvLater": "You can open TV mode anytime from your controls."
+  },
+  "tools": {
+    "nothingYet": "Ready when you are!",
+    "by": "by {name}",
+    "heads": "Heads!",
+    "tails": "Tails!",
+    "headsShort": "H",
+    "tailsShort": "T",
+    "total": "Total {total}",
+    "pickedFrom": "picked from {count}",
+    "team": "Team {n}",
+    "dieType": "Dice",
+    "howManyDice": "How many",
+    "modePick": "Pick someone",
+    "modeTeams": "Make teams",
+    "names": "Names",
+    "slices": "Slices",
+    "howManyPick": "How many to pick",
+    "howManyTeams": "How many teams",
+    "count": "{count}/{max}",
+    "onePerLine": "One per line",
+    "go": {
+      "coin": "Flip!",
+      "dice": "Roll!",
+      "picker": "Pick!",
+      "wheel": "Spin!"
+    },
+    "playWithFriends": "Play with friends",
+    "playWithFriendsHint": "Make a room: everyone joins with a code and sees every flip, roll and spin live, on their phone and the TV.",
+    "soloNote": "Just you on this phone. Nothing is saved.",
+    "anyoneCanPlay": "Anyone in the room can play. Everyone sees it live.",
+    "host": "Host",
+    "joinTitle": "Get everyone in"
   }
 }

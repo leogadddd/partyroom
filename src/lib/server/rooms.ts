@@ -3,13 +3,14 @@ import { AVATAR_IDS, isAvatarId } from "@/lib/avatar-ids";
 import { CURRENCIES, isIsoDate, isWishUrl, LIMITS } from "@/lib/santa";
 import { normalizeCode, randomCode } from "@/lib/codes";
 import { drawIssues, drawNames } from "@/lib/draw";
+import { cleanInput, cryptoRand, play as playTool, TOOL_IDS, ToolError, type ToolPlay } from "@/lib/tools";
 import type { HostRule, HostView, TvView, PlayerView, PublicRoom, PublicSettings, RoomSettings, WishItem } from "@/lib/types";
 import { db, pingRoom } from "./db";
 import { rateLimit } from "./rate-limit";
 import { hashToken, hostUnsealer, makeRoomKeys, newToken, safeEqual, sealToRoom } from "./tokens";
 
 export const MAX_PLAYERS = 50;
-const GAMES = ["santa"] as const;
+const GAMES = ["santa", ...TOOL_IDS] as const;
 
 export class AppError extends Error {
   constructor(
@@ -34,10 +35,10 @@ export function cleanName(input: unknown) {
   return { name, key: name.toLocaleLowerCase("en") };
 }
 
-function cleanEventName(input: unknown) {
+function cleanEventName(input: unknown, fallback = "Secret Santa") {
   const s = typeof input === "string" ? input.replace(/\s+/g, " ").trim() : "";
   if ([...s].length > 40) throw new AppError("event_name_too_long", 400);
-  return s || "Secret Santa";
+  return s || fallback;
 }
 
 function avatarOrThrow(a: unknown) {
@@ -81,7 +82,7 @@ export async function createRoom(
 ) {
   const game = GAMES.includes(input.game as (typeof GAMES)[number]) ? (input.game as string) : "santa";
   const hostPlays = input.hostPlays !== false;
-  const settings: RoomSettings = { ...extra, eventName: cleanEventName(input.eventName), hostPlays };
+  const settings: RoomSettings = { ...extra, eventName: cleanEventName(input.eventName, game === "santa" ? "Secret Santa" : "Game night"), hostPlays };
   const host = hostPlays ? { ...cleanName(input.hostName), avatar: avatarOrThrow(input.hostAvatar) } : null;
 
   const hostToken = newToken();
@@ -225,7 +226,13 @@ async function playerByToken(token: string) {
   return { player: player as PlayerRow, room: rooms };
 }
 
-const publicSettings = (s: RoomSettings): PublicSettings => ({ budget: s.budget ?? null, wishlistDue: s.wishlistDue ?? null, exchangeDate: s.exchangeDate ?? null, note: s.note ?? null });
+const publicSettings = (s: RoomSettings): PublicSettings => ({
+  budget: s.budget ?? null,
+  wishlistDue: s.wishlistDue ?? null,
+  exchangeDate: s.exchangeDate ?? null,
+  note: s.note ?? null,
+  play: s.play ?? null,
+});
 
 export async function getPlayerView(token: string): Promise<PlayerView> {
   const { player, room } = await playerByToken(token);
@@ -556,6 +563,7 @@ export async function hostRemoveRule(hostToken: string, a: string, b: string) {
  */
 export async function hostDraw(hostToken: string) {
   const room = await roomByHostToken(hostToken);
+  if (room.game_type !== "santa") throw new AppError("wrong_game", 400);
   if (room.status !== "lobby") throw new AppError("already_drawn", 409);
   const players = await playersOf(room.id);
   const { data, error } = await db().from("exclusions").select("giver_id, receiver_id").eq("room_id", room.id);
@@ -638,4 +646,40 @@ export async function copyRoom(hostToken: string) {
   const { eventName, hostPlays: _hp, ...rest } = room.settings;
   void _hp;
   return createRoom({ game: room.game_type, eventName, hostPlays: !!host, hostName: host?.name, hostAvatar: host?.avatar }, rest);
+}
+
+/* ---------- quick tools: coin, dice, picker, wheel ---------- */
+
+const serverRand = cryptoRand((a) => crypto.getRandomValues(a));
+
+/**
+ * Flip, roll, pick or spin. The server makes the random choice and stores it as
+ * the room's latest play; every screen animates it when the ping arrives.
+ */
+async function playInRoom(room: RoomRow, by: string, raw: unknown): Promise<ToolPlay> {
+  if (!(TOOL_IDS as readonly string[]).includes(room.game_type)) throw new AppError("wrong_game", 400);
+  let input;
+  try {
+    input = cleanInput(raw);
+  } catch (e) {
+    if (e instanceof ToolError) throw new AppError(e.message, 400);
+    throw e;
+  }
+  if (input.tool !== room.game_type) throw new AppError("wrong_game", 400);
+  if (!(await rateLimit(`play:${room.id}`, 40, 60))) throw new AppError("rate_limited", 429);
+  const next: ToolPlay = { result: playTool(input, serverRand), by, at: new Date().toISOString(), seq: (room.settings.play?.seq ?? 0) + 1 };
+  const { error } = await db().from("rooms").update({ settings: { ...room.settings, play: next } }).eq("id", room.id);
+  if (error) throw error;
+  await pingRoom(room.id, "played");
+  return next;
+}
+
+export async function hostPlay(hostToken: string, raw: unknown) {
+  const room = await roomByHostToken(hostToken);
+  return playInRoom(room, "host", raw);
+}
+
+export async function playerPlay(token: string, raw: unknown) {
+  const { player, room } = await playerByToken(token);
+  return playInRoom(room, player.id, raw);
 }

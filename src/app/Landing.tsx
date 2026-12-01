@@ -302,7 +302,7 @@ export default function Landing() {
             return (
               <Reveal key={g.id} delay={(i % 4) * 0.06}>
                 {g.live ? (
-                  <Link href={`/create?game=${g.id}`} className="block h-full">
+                  <Link href={"solo" in g ? `/play/${g.id}` : `/create?game=${g.id}`} className="block h-full">
                     {inner}
                   </Link>
                 ) : (

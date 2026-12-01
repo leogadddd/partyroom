@@ -28,7 +28,8 @@ function CreateRoom() {
   const router = useRouter();
   const params = useSearchParams();
   const [game, setGame] = useState<string>(params.get("game") ?? "santa");
-  const [eventName, setEventName] = useState(t("eventNameDefault"));
+  // Untouched name follows the game: "Secret Santa" or "Game night".
+  const [typedName, setEventName] = useState<string | null>(null);
   const [hostPlays, setHostPlays] = useState(true);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -36,6 +37,7 @@ function CreateRoom() {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
 
+  const eventName = typedName ?? (game === "santa" ? t("eventNameDefault") : t("eventNameTools"));
   const canSubmit = eventName.trim() && (!hostPlays || (name.trim() && avatar));
 
   async function submit() {
@@ -131,7 +133,7 @@ function CreateRoom() {
                 <input id="host-name" className="input" maxLength={20} placeholder={t("yourNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
               </div>
             )}
-            <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft">{t("laterNote")}</p>
+            {game === "santa" && <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft">{t("laterNote")}</p>}
           </div>
           {hostPlays && (
             <div>

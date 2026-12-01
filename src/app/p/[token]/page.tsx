@@ -10,6 +10,8 @@ import { AvatarPicker } from "@/components/AvatarPicker";
 import { GiftBox } from "@/components/GiftBox";
 import { ReactionBar, ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { DrawShow } from "@/components/santa/DrawShow";
+import { ToolPanel } from "@/components/tools/ToolPanel";
+import { isToolId } from "@/lib/tools";
 import { Details, Reveal, useLocalFlag } from "@/components/santa/Reveal";
 import { WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
@@ -79,6 +81,7 @@ function PlayerPage() {
   const drawn = room.status === "drawn";
   // Every phone gets the full-screen draw the first time it sees the names drawn.
   const showing = drawn && !opened;
+  const tool = isToolId(room.gameType) ? room.gameType : null;
 
   return (
     <Phone size="md" className="pr-enter pb-44">
@@ -94,8 +97,19 @@ function PlayerPage() {
         }
       />
 
+      {tool && (
+        <ToolPanel
+          tool={tool}
+          play={view.details.play ?? null}
+          players={players}
+          playUrl={`/api/p/${token}/play`}
+          onPlayed={(play) => setView((v) => (v ? { ...v, details: { ...v.details, play } } : v))}
+        />
+      )}
+
       {/* Phones: who's here first, then the waiting card. Wider screens: side by side. */}
-      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8">
+      <div className={tool ? "mt-8" : "flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8"}>
+        {!tool && (
         <div className={drawn ? "" : "mt-6 md:mt-0"}>
           {isNew && (
             <section className="card relative mb-6 hidden bg-pink p-4 md:block">
@@ -140,6 +154,8 @@ function PlayerPage() {
           </section>
           )}
         </div>
+
+        )}
 
         <div className={drawn ? "" : "order-first md:order-none"}>
           <div className={`mb-3 flex items-center justify-between md:mt-0 ${drawn ? "mt-6" : ""}`}>
