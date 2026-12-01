@@ -11,16 +11,32 @@ const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
 const gochi = Gochi_Hand({ variable: "--font-gochi", subsets: ["latin"], weight: "400" });
 
-const description = "Secret Santa and party games on everyone's phone. Make a room, share the QR code, play. No app, no sign-up.";
+const title = "Partyroom: free Secret Santa generator & party games";
+const description =
+  "Free online Secret Santa generator and party games on everyone's phone. Make a room, share the QR code, draw names with wishlists and exclusions. No app, no sign-up.";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
-  title: { default: "Partyroom: party games on everyone's phone", template: "%s · Partyroom" },
+  title: { default: title, template: "%s · Partyroom" },
   description,
   applicationName: "Partyroom",
-  keywords: ["secret santa", "secret santa generator", "party games", "gift exchange", "name draw", "game night", "no sign-up"],
-  openGraph: { type: "website", siteName: "Partyroom", title: "Partyroom: party games on everyone's phone", description, locale: "en_US" },
-  twitter: { card: "summary_large_image", title: "Partyroom: party games on everyone's phone", description },
+  keywords: [
+    "secret santa",
+    "secret santa generator",
+    "online secret santa",
+    "secret santa app",
+    "gift exchange",
+    "name draw",
+    "monito monita",
+    "party games",
+    "game night",
+    "no sign-up",
+  ],
+  category: "games",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  openGraph: { type: "website", siteName: "Partyroom", url: "/", title, description, locale: "en_US" },
+  twitter: { card: "summary_large_image", title, description },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
