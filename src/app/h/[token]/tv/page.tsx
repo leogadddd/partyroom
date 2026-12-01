@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { LockKeyhole, Maximize, Smartphone, X } from "lucide-react";
+import { ExternalLink, EyeOff, Gamepad2, LockKeyhole, Maximize, Smartphone, X } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
@@ -10,7 +10,7 @@ import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
 import { REACTIONS, ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
-import { Doodle, FloatingDoodles, Sticker } from "@/components/ui";
+import { CopyButton, Doodle, FloatingDoodles, Sheet, Sticker } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useRoomLive } from "@/lib/client/live";
 import { play, useJoinSound } from "@/lib/client/sound";
@@ -67,6 +67,8 @@ function TvScreen() {
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [drawShow, setDrawShow] = useState(false);
+  const [controls, setControls] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const prevStatus = useRef<string | null>(null);
   const router = useRouter();
 
@@ -119,7 +121,8 @@ function TvScreen() {
   return (
     <main className="relative min-h-dvh overflow-hidden">
       <MovingBackground />
-      <ReactionFloats floats={reactions.floats} big />
+      {/* While guests are scanning, reactions keep to the right of the QR card. */}
+      <ReactionFloats floats={reactions.floats} big range={lobby ? [48, 96] : [4, 96]} />
       {drawShow && (
         <DrawAnimation
           players={players}
@@ -138,6 +141,9 @@ function TvScreen() {
       )}
 
       <div className="absolute top-5 right-5 z-20 flex gap-2">
+        <button className="icon-btn" onClick={() => setControls(true)} aria-label={t("controls")} title={t("controls")}>
+          <Gamepad2 className="size-5" strokeWidth={2.75} />
+        </button>
         <button className="icon-btn" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} aria-label={t("fullscreen")} title={t("fullscreen")}>
           <Maximize className="size-5" strokeWidth={2.75} />
         </button>
@@ -238,6 +244,38 @@ function TvScreen() {
           ))}
         </AnimatePresence>
       </div>
+
+      {/* Host controls from the TV: for when the host hasn't opened them on their phone yet. */}
+      <Sheet
+        open={controls}
+        onClose={() => {
+          setControls(false);
+          setShowQr(false);
+        }}
+        title={t("controls")}
+      >
+        <p className="mb-4 flex items-start gap-2 rounded-xl border-2 border-edge bg-cherry px-3 py-2 text-sm font-bold text-white">
+          <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={2.75} /> {t("controlsCaution")}
+        </p>
+        {showQr ? (
+          <div className="mb-4 flex flex-col items-center">
+            <div className="qr-paper rounded-2xl border-[3px] border-edge p-3">
+              <QRCodeSVG value={`${origin}/h/${token}`} size={200} fgColor="#231b16" />
+            </div>
+            <p className="mt-2 font-semibold text-ink-soft">{t("controlsScan")}</p>
+          </div>
+        ) : (
+          <button type="button" className="btn mb-3 w-full" onClick={() => setShowQr(true)}>
+            <Smartphone className="size-5" strokeWidth={2.5} /> {t("controlsQr")}
+          </button>
+        )}
+        <div className="grid gap-3">
+          <button type="button" className="btn btn-primary" onClick={() => window.open(`/h/${token}`, "_blank")}>
+            <ExternalLink className="size-5" strokeWidth={2.5} /> {t("controlsOpen")}
+          </button>
+          <CopyButton text={`${origin}/h/${token}`} label={t("controlsCopy")} className="btn" />
+        </div>
+      </Sheet>
 
       {/* Browsers keep audio and full screen locked until someone clicks on this window. */}
       <AnimatePresence>

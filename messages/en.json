@@ -182,7 +182,16 @@
     "waitingBody": "Hang tight. When the host draws, it happens right here on your screen.",
     "whosHere": "Who's here",
     "changeLook": "Change your look",
-    "tapToChange": "Tap your avatar to change it"
+    "tapToChange": "Tap your avatar to change it",
+    "settings": "Settings",
+    "done": "Done",
+    "yourName": "Your name",
+    "saveName": "Save",
+    "sound": "Sound",
+    "theme": "Light / dark",
+    "leave": "Leave room",
+    "leaveConfirm": "Tap again to leave",
+    "leaveHint": "Your link stops working. You can join again with the room code."
   },
   "host": {
     "lobbyOpen": "Lobby open",
@@ -482,7 +491,13 @@
     "opened": "TV opened in a new window. Drag it to the big screen.",
     "openedScreen": "TV opened on your other screen.",
     "blocked": "Pop-up blocked. Allow pop-ups for this site, or opening it here instead.",
-    "locked": "Ask the host for the password"
+    "locked": "Ask the host for the password",
+    "controls": "Host controls",
+    "controlsCaution": "Guests can see this screen. Anyone with the controls link can run your room.",
+    "controlsQr": "Show a QR for my phone",
+    "controlsScan": "Scan with your phone, then close this.",
+    "controlsOpen": "Open in a new tab",
+    "controlsCopy": "Copy controls link"
   },
   "ready": {
     "sticker": "let's party!",

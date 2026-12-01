@@ -51,7 +51,9 @@ export function useReactionFloats(players: Who[]) {
   return { floats, receive, show: add };
 }
 
-export function ReactionFloats({ floats, big = false }: { floats: Float[]; big?: boolean }) {
+/** `range` keeps floats inside a horizontal band (in %), e.g. clear of the TV's QR code so it stays scannable. */
+export function ReactionFloats({ floats, big = false, range = [0, 100] }: { floats: Float[]; big?: boolean; range?: [number, number] }) {
+  const [lo, hi] = range;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[70] overflow-hidden">
       <AnimatePresence>
@@ -59,7 +61,7 @@ export function ReactionFloats({ floats, big = false }: { floats: Float[]; big?:
           <motion.div
             key={f.key}
             className="absolute bottom-0 flex flex-col items-center"
-            style={{ left: `${f.x}%` }}
+            style={{ left: `${lo + (f.x / 100) * (hi - lo)}%` }}
             initial={{ y: 40, x: "-50%", opacity: 0, scale: 0.4 }}
             animate={{ y: big ? "-82vh" : "-60vh", x: ["-50%", `calc(-50% + ${f.drift}px)`, `calc(-50% + ${-f.drift / 2}px)`], opacity: [0, 1, 1, 0], scale: [0.4, 1.15, 1, 0.9] }}
             exit={{ opacity: 0 }}

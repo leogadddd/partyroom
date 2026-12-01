@@ -255,12 +255,36 @@ export async function getPlayerView(token: string): Promise<PlayerView> {
   };
 }
 
-export async function updateMe(token: string, input: { avatar?: unknown }) {
+/** A player changes their own look anytime, or their name before the draw (same rule as the host). */
+export async function updateMe(token: string, input: { avatar?: unknown; name?: unknown }) {
   const { player, room } = await playerByToken(token);
-  const avatar = avatarOrThrow(input.avatar);
-  const { error } = await db().from("players").update({ avatar }).eq("id", player.id);
-  if (error) throw error;
+  const patch: { avatar?: string; name?: string; name_key?: string } = {};
+  if (input.avatar !== undefined) patch.avatar = avatarOrThrow(input.avatar);
+  if (input.name !== undefined) {
+    if (room.status !== "lobby") throw new AppError("room_closed", 409);
+    const { name, key } = cleanName(input.name);
+    Object.assign(patch, { name, name_key: key });
+  }
+  if (!Object.keys(patch).length) return;
+  const { error } = await db().from("players").update(patch).eq("id", player.id);
+  if (error) {
+    if (error.code === "23505") throw new AppError("name_taken", 409);
+    throw error;
+  }
   await pingRoom(room.id);
+}
+
+/** Leave before the draw. If it's the host's own seat, the room stops counting them as playing. */
+export async function leaveRoom(token: string) {
+  const { player, room } = await playerByToken(token);
+  if (room.status !== "lobby") throw new AppError("room_closed", 409);
+  const { error } = await db().from("players").delete().eq("id", player.id);
+  if (error) throw error;
+  if (player.is_host) {
+    const { error: e2 } = await db().from("rooms").update({ settings: { ...room.settings, hostPlays: false } }).eq("id", room.id);
+    if (e2) throw e2;
+  }
+  await pingRoom(room.id, "removed");
 }
 
 /* ---------- host view ---------- */

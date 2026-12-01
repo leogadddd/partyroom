@@ -70,7 +70,8 @@ export function Sticker({ children, className = "", tilt = -4, color = "bg-sun" 
 
 /* ---------- layout ---------- */
 
-export function TopBar({ title, back, right }: { title?: ReactNode; back?: string; right?: ReactNode }) {
+/** `toggles={false}` drops the sound and theme buttons (pages that keep them in their own settings sheet). */
+export function TopBar({ title, back, right, toggles = true }: { title?: ReactNode; back?: string; right?: ReactNode; toggles?: boolean }) {
   const t = useTranslations("common");
   return (
     <header className="flex items-center justify-between gap-3 py-4">
@@ -84,10 +85,14 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
           <span className="text-orange">.</span>
         </Link>
       )}
-      {title && <h1 className="truncate text-center font-display text-xl font-semibold">{title}</h1>}
+      {title && <h1 className="min-w-0 flex-1 truncate text-center font-display text-xl font-semibold">{title}</h1>}
       <div className="flex min-w-12 items-center justify-end gap-2">
-        <SoundToggle className="size-10 sm:size-12" />
-        <ThemeToggle className="size-10 sm:size-12" />
+        {toggles && (
+          <>
+            <SoundToggle className="size-10 sm:size-12" />
+            <ThemeToggle className="size-10 sm:size-12" />
+          </>
+        )}
         {right}
       </div>
     </header>

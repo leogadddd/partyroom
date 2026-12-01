@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Pencil, ShieldAlert } from "lucide-react";
-import { useParams, useSearchParams } from "next/navigation";
+import { Check, ChevronRight, DoorOpen, Moon, Pencil, Settings2, ShieldAlert, Volume2 } from "lucide-react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
@@ -13,6 +13,8 @@ import { DrawShow } from "@/components/santa/DrawShow";
 import { Details, Reveal, useLocalFlag } from "@/components/santa/Reveal";
 import { WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
+import { SoundToggle } from "@/components/SoundToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useRoomLive } from "@/lib/client/live";
@@ -31,7 +33,8 @@ function PlayerPage() {
   const tw = useTranslations("wishlist");
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [lookOpen, setLookOpen] = useState(false);
+  const [sheet, setSheet] = useState<null | "settings" | "look">(null);
+  const router = useRouter();
   const [opened, setOpened] = useLocalFlag(`partyroom:unwrapped:${token}`);
 
   const load = useCallback(async () => {
@@ -83,20 +86,19 @@ function PlayerPage() {
       {showing && <DrawShow players={players} match={view.match} skipHat={skipHat} onClose={() => setOpened(true)} />}
       <TopBar
         title={room.eventName}
+        toggles={false}
         right={
-          <button onClick={() => setLookOpen(true)} aria-label={t("changeLook")} className="relative">
-            <Avatar id={me.avatar} size={44} />
-            <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-edge bg-white">
-              <Pencil className="size-2.5" strokeWidth={3} />
-            </span>
+          <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
+            <Settings2 className="size-5" strokeWidth={2.5} />
           </button>
         }
       />
 
-      <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
-        <div>
+      {/* Phones: who's here first, then the waiting card. Wider screens: side by side. */}
+      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <div className={drawn ? "" : "mt-6 md:mt-0"}>
           {isNew && (
-            <section className="card relative mb-6 bg-pink p-4">
+            <section className="card relative mb-6 hidden bg-pink p-4 md:block">
               <Sticker className="absolute -top-4 right-3" tilt={5} color="bg-white">
                 {t("shhh")}
               </Sticker>
@@ -139,8 +141,8 @@ function PlayerPage() {
           )}
         </div>
 
-        <div>
-          <div className="mt-6 mb-3 flex items-center justify-between md:mt-0">
+        <div className={drawn ? "" : "order-first md:order-none"}>
+          <div className={`mb-3 flex items-center justify-between md:mt-0 ${drawn ? "mt-6" : ""}`}>
             <h2 className="font-display text-xl font-semibold">{t("whosHere")}</h2>
             <span className="chip bg-mint">
               <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
@@ -158,7 +160,16 @@ function PlayerPage() {
                   transition={{ type: "spring", stiffness: 380, damping: 18 }}
                   className="flex flex-col items-center"
                 >
-                  <Avatar id={p.avatar} size={64} ring={p.id === me.id} bob={p.id === me.id} />
+                  {p.id === me.id ? (
+                    <button type="button" onClick={() => setSheet("look")} aria-label={t("changeLook")} className="relative rounded-[18px] transition-transform active:scale-95">
+                      <Avatar id={p.avatar} size={64} ring bob />
+                      <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-edge bg-orange text-white">
+                        <Pencil className="size-3" strokeWidth={3} />
+                      </span>
+                    </button>
+                  ) : (
+                    <Avatar id={p.avatar} size={64} />
+                  )}
                   <p className="mt-1 w-full truncate text-center text-xs font-bold">{p.id === me.id ? tc("you") : p.name}</p>
                 </motion.div>
               ))}
@@ -183,20 +194,140 @@ function PlayerPage() {
         </div>
       </div>
 
-      <Sheet open={lookOpen} onClose={() => setLookOpen(false)} title={t("changeLook")}>
+      <Sheet open={sheet === "look"} onClose={() => setSheet(null)} title={t("changeLook")}>
+        {/* Stays open so you can try a few; Done closes it. */}
         <AvatarPicker
           value={me.avatar}
           onChange={async (avatar) => {
             setView({ ...view, me: { ...me, avatar }, players: players.map((p) => (p.id === me.id ? { ...p, avatar } : p)) });
-            setLookOpen(false);
             const res = await api<PlayerView>(`/api/p/${token}`, { method: "PATCH", body: { avatar } });
             if (res.ok) setView(res.data);
             else load();
           }}
           size={64}
         />
+        <button type="button" className="btn btn-primary mt-5 w-full" onClick={() => setSheet(null)}>
+          <Check className="size-5" strokeWidth={3} /> {t("done")}
+        </button>
       </Sheet>
+
+      <PlayerSettings
+        key={`settings-${sheet === "settings"}`}
+        open={sheet === "settings"}
+        onClose={() => setSheet(null)}
+        token={token}
+        view={view}
+        onLook={() => setSheet("look")}
+        onRenamed={(v) => setView(v)}
+        onLeft={() => {
+          forgetSeat(token);
+          router.replace("/");
+        }}
+      />
     </Phone>
+  );
+}
+
+/** Sound, theme, look, name and leaving, out of the header so the title fits on phones. */
+function PlayerSettings({
+  open,
+  onClose,
+  token,
+  view,
+  onLook,
+  onRenamed,
+  onLeft,
+}: {
+  open: boolean;
+  onClose: () => void;
+  token: string;
+  view: PlayerView;
+  onLook: () => void;
+  onRenamed: (v: PlayerView) => void;
+  onLeft: () => void;
+}) {
+  const t = useTranslations("lobby");
+  const te = useTranslations("errors");
+  const lobby = view.room.status === "lobby";
+  const [name, setName] = useState(view.me.name);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const errText = (c: string) => (te.has(c) ? te(c) : te("generic"));
+  const changed = name.trim() && name.trim() !== view.me.name;
+
+  async function rename() {
+    setBusy(true);
+    setError(null);
+    const res = await api<PlayerView>(`/api/p/${token}`, { method: "PATCH", body: { name } });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
+    onRenamed(res.data);
+  }
+  async function leave() {
+    setBusy(true);
+    const res = await api(`/api/p/${token}`, { method: "DELETE" });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
+    onLeft();
+  }
+
+  const row = "flex w-full items-center gap-3 rounded-2xl border-[3px] border-edge bg-white px-4 py-3 text-left";
+  return (
+    <Sheet open={open} onClose={onClose} title={t("settings")}>
+      <div className="space-y-3">
+        <button type="button" className={`${row} transition-transform active:scale-[0.98]`} onClick={onLook}>
+          <Avatar id={view.me.avatar} size={44} alive={false} />
+          <span className="flex-1 font-display text-lg font-semibold">{t("changeLook")}</span>
+          <ChevronRight className="size-5" strokeWidth={2.75} />
+        </button>
+
+        {lobby && (
+          <form
+            className="rounded-2xl border-[3px] border-edge bg-white p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (changed && !busy) rename();
+            }}
+          >
+            <label htmlFor="me-name" className="label">
+              {t("yourName")}
+            </label>
+            <div className="flex gap-2">
+              <input id="me-name" className="input h-12 min-w-0" maxLength={20} value={name} onChange={(e) => (setName(e.target.value), setError(null))} />
+              <button className="btn btn-sm h-12 shrink-0" disabled={!changed || busy}>
+                {t("saveName")}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className={row}>
+          <Volume2 className="size-5 shrink-0" strokeWidth={2.5} />
+          <span className="flex-1 font-display text-lg font-semibold">{t("sound")}</span>
+          <SoundToggle className="size-10" />
+        </div>
+        <div className={row}>
+          <Moon className="size-5 shrink-0" strokeWidth={2.5} />
+          <span className="flex-1 font-display text-lg font-semibold">{t("theme")}</span>
+          <ThemeToggle className="size-10" />
+        </div>
+
+        {error && <p className="font-bold text-cherry">{errText(error)}</p>}
+
+        {lobby && (
+          <button
+            type="button"
+            className={`btn w-full ${confirmLeave ? "bg-cherry text-white" : "text-cherry"}`}
+            disabled={busy}
+            onClick={() => (confirmLeave ? leave() : setConfirmLeave(true))}
+          >
+            <DoorOpen className="size-5" strokeWidth={2.5} /> {confirmLeave ? t("leaveConfirm") : t("leave")}
+          </button>
+        )}
+        {lobby && confirmLeave && <p className="text-center text-sm font-semibold text-ink-soft">{t("leaveHint")}</p>}
+      </div>
+    </Sheet>
   );
 }
 
