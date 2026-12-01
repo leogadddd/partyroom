@@ -42,6 +42,7 @@ export function Reveal({
   matchWishlist,
   open,
   setOpen,
+  extras = true,
 }: {
   token: string;
   match: PublicPlayer | null;
@@ -50,6 +51,8 @@ export function Reveal({
   /** Unwrapped on this device; owned by the page so the full-screen show can set it. */
   open: boolean;
   setOpen: (v: boolean) => void;
+  /** Also show the details and their wishlist under the match (pages with tabs show those separately). */
+  extras?: boolean;
 }) {
   const t = useTranslations("reveal");
   const [hidden, setHidden] = useLocalFlag(`partyroom:hidden:${token}`);
@@ -118,7 +121,7 @@ export function Reveal({
         )}
       </AnimatePresence>
 
-      {open && (
+      {open && extras && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
           <Details details={details} />
           <h2 className="mt-7 mb-3 font-display text-2xl font-semibold">{hidden ? t("wishlistTitleHidden") : t("wishlistTitle", { name: match.name })}</h2>

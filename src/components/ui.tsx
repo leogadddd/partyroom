@@ -71,23 +71,48 @@ export function Sticker({ children, className = "", tilt = -4, color = "bg-sun" 
 /* ---------- layout ---------- */
 
 /** `toggles={false}` drops the sound and theme buttons (pages that keep them in their own settings sheet). */
-export function TopBar({ title, back, right, toggles = true }: { title?: ReactNode; back?: string; right?: ReactNode; toggles?: boolean }) {
+/**
+ * The app's top bar. The title is centred between the two sides and shortens
+ * with "…" rather than overlapping crowded buttons; screens with the same
+ * buttons (like a wizard's steps) keep it in exactly the same place. `onBack` is for in-page steps
+ * (wizards) that go back without leaving the page.
+ */
+export function TopBar({
+  title,
+  back,
+  onBack,
+  right,
+  toggles = true,
+}: {
+  title?: ReactNode;
+  back?: string;
+  onBack?: () => void;
+  right?: ReactNode;
+  toggles?: boolean;
+}) {
   const t = useTranslations("common");
+  const backIcon = <ArrowLeft className="size-5" strokeWidth={2.75} />;
   return (
-    <header className="flex items-center justify-between gap-3 py-4">
-      {back ? (
-        <Link href={back} className="icon-btn" aria-label={t("back")}>
-          <ArrowLeft className="size-5" strokeWidth={2.75} />
-        </Link>
-      ) : (
-        // On phones the page title needs the room more than the logo does.
-        <Link href="/" className={`shrink-0 font-display text-2xl font-bold tracking-tight ${title ? "hidden sm:inline" : ""}`}>
-          {t("brand")}
-          <span className="text-orange">.</span>
-        </Link>
-      )}
-      {title && <h1 className="min-w-0 flex-1 truncate text-center font-display text-xl font-semibold">{title}</h1>}
-      <div className="flex min-w-12 items-center justify-end gap-2">
+    <header className="grid shrink-0 grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-3 py-4">
+      <div className="flex min-w-0 items-center justify-start">
+        {onBack ? (
+          <button type="button" onClick={onBack} className="icon-btn" aria-label={t("back")}>
+            {backIcon}
+          </button>
+        ) : back ? (
+          <Link href={back} className="icon-btn" aria-label={t("back")}>
+            {backIcon}
+          </Link>
+        ) : (
+          // On phones the page title needs the room more than the logo does.
+          <Link href="/" className={`shrink-0 font-display text-2xl font-bold tracking-tight ${title ? "hidden sm:inline" : ""}`}>
+            {t("brand")}
+            <span className="text-orange">.</span>
+          </Link>
+        )}
+      </div>
+      <h1 className="min-w-0 truncate text-center font-display text-xl font-semibold">{title}</h1>
+      <div className="flex min-w-0 items-center justify-end gap-2">
         {toggles && (
           <>
             <SoundToggle className="size-10 sm:size-12" />
@@ -107,12 +132,18 @@ const WIDTHS = {
 } as const;
 
 /** Page container: phone-first, widening on tablets and desktops. */
-export function Phone({ children, className = "", size = "sm" }: { children: ReactNode; className?: string; size?: keyof typeof WIDTHS }) {
-  return <main className={`mx-auto w-full flex-1 px-4 pb-28 md:px-8 ${WIDTHS[size]} ${className}`}>{children}</main>;
+/**
+ * `fit` makes the screen exactly one screen tall with no page scroll: lay the
+ * content out in a column and let a single area flex (or scroll inside itself).
+ */
+export function Phone({ children, className = "", size = "sm", fit = false }: { children: ReactNode; className?: string; size?: keyof typeof WIDTHS; fit?: boolean }) {
+  return (
+    <main className={`mx-auto w-full px-4 md:px-8 ${fit ? "flex h-dvh flex-col overflow-hidden pb-4" : "flex-1 pb-28"} ${WIDTHS[size]} ${className}`}>{children}</main>
+  );
 }
 
-/** Hand-drawn shapes drifting slowly behind a page. Decorative only. */
-export function FloatingDoodles({ className = "" }: { className?: string }) {
+/** Hand-drawn shapes drifting slowly. `screen` pins them to the whole viewport, behind every page (the root layout does this). */
+export function FloatingDoodles({ className = "", screen = false }: { className?: string; screen?: boolean }) {
   const items: { kind: Parameters<typeof Doodle>[0]["kind"]; color: string; pos: string; size: string; d: number; r: number }[] = [
     { kind: "star", color: "#4169f0", pos: "top-[12%] left-[4%]", size: "size-10", d: 8, r: 12 },
     { kind: "sparkle", color: "#ffd43b", pos: "top-[30%] right-[6%]", size: "size-9", d: 6, r: 0 },
@@ -122,7 +153,7 @@ export function FloatingDoodles({ className = "" }: { className?: string }) {
     { kind: "sparkle", color: "#dccbfb", pos: "top-[6%] right-[30%]", size: "size-7", d: 5, r: 0 },
   ];
   return (
-    <div className={`pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block ${className}`} aria-hidden>
+    <div className={`pointer-events-none inset-0 -z-10 overflow-hidden ${screen ? "fixed opacity-50 md:opacity-100" : "absolute hidden md:block"} ${className}`} aria-hidden>
       {items.map((it, i) => (
         <span key={i} className={`pr-float absolute ${it.pos}`} style={{ ["--d" as string]: `${it.d}s`, ["--delay" as string]: `-${i * 1.3}s`, ["--r" as string]: `${it.r}deg` }}>
           <Doodle kind={it.kind} color={it.color} className={it.size} />

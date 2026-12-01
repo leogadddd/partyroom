@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { TutorialButton } from "@/components/Tutorial";
 import { ToolControls } from "@/components/tools/ToolControls";
 import { ToolScreen } from "@/components/tools/ToolScreen";
 import { ToolStage } from "@/components/tools/ToolStage";
@@ -34,7 +35,7 @@ export function SoloTool({ game }: { game: ToolId }) {
 
   return (
     <ToolScreen
-      top={<TopBar back="/" title={tg(`${game}.name`)} />}
+      top={<TopBar back={`/games/${game}`} title={tg(`${game}.name`)} right={<TutorialButton game={game} />} />}
       stage={<ToolStage tool={game} play={last} />}
       controls={
         <>

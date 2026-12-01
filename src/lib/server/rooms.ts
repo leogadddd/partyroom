@@ -77,12 +77,14 @@ const ROOM_COLS = "id, code, game_type, settings, status, created_at, expires_at
 const PLAYER_COLS = "id, room_id, name, avatar, token_enc, is_manual, is_host, link_sent, created_at";
 
 export async function createRoom(
-  input: { game?: unknown; eventName?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown },
+  input: { game?: unknown; eventName?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown; password?: unknown },
   extra: Partial<RoomSettings> = {},
 ) {
   const game = GAMES.includes(input.game as (typeof GAMES)[number]) ? (input.game as string) : "santa";
   const hostPlays = input.hostPlays !== false;
   const settings: RoomSettings = { ...extra, eventName: cleanEventName(input.eventName, game === "santa" ? "Secret Santa" : "Game night"), hostPlays };
+  // Optional join password, set right at creation (also editable later in settings).
+  if (input.password !== undefined) settings.password = cleanPassword(input.password);
   const host = hostPlays ? { ...cleanName(input.hostName), avatar: avatarOrThrow(input.hostAvatar) } : null;
 
   const hostToken = newToken();

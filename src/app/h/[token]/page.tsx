@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CopyPlus, Crown, Gift, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus } from "lucide-react";
+import { CopyPlus, Crown, Gift, LockKeyhole, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SoundToggle } from "@/components/SoundToggle";
+import { TutorialButton } from "@/components/Tutorial";
 import { ToolPanel } from "@/components/tools/ToolPanel";
 import { isToolId, type ToolId, type ToolPlay } from "@/lib/tools";
 import { ReactionFloats, useReactionFloats } from "@/components/Reactions";
@@ -41,6 +42,7 @@ function HostDashboard() {
   const [sheet, setSheet] = useState<null | "settings" | "add" | "rule">(null);
   const [qr, setQr] = useState<HostPlayer | null>(null);
   const [confirmDraw, setConfirmDraw] = useState(false);
+  const [tab, setTab] = useState<"invite" | "people" | "setup">("invite");
   const [drawing, setDrawing] = useState<null | { players: HostPlayer[]; confirmed: boolean }>(null);
   const td = useTranslations("draw");
   const tdash = useTranslations("dashboard");
@@ -49,6 +51,7 @@ function HostDashboard() {
   const [newRoom, setNewRoom] = useState<string | null>(null);
   const ts = useTranslations("setup");
   const ttv = useTranslations("tv");
+  const tready = useTranslations("ready");
 
   const load = useCallback(async () => {
     const res = await api<HostView>(`/api/h/${token}`);
@@ -163,7 +166,7 @@ function HostDashboard() {
   };
 
   return (
-    <Phone size="lg" className="pr-enter">
+    <Phone size="lg" fit className="pr-enter">
       {toast.node}
       <ReactionFloats floats={reactions.floats} />
       {drawing && (
@@ -199,8 +202,10 @@ function HostDashboard() {
         />
       )}
       <TopBar
+        toggles={false}
         right={
           <>
+            <TutorialButton game="santa" />
             <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={openTv}>
               <Tv className="size-5" strokeWidth={2.5} />
             </button>
@@ -211,20 +216,36 @@ function HostDashboard() {
         }
       />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start lg:gap-10">
-        <div className="lg:sticky lg:top-4">
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <span className={`chip ${lobby ? "bg-mint" : "bg-lilac"}`}>
-              <span className={`size-2.5 rounded-full ${lobby ? "animate-pulse bg-leaf" : "bg-ink"}`} />
-              {lobby ? t("lobbyOpen") : t("namesDrawn")}
-            </span>
-            <span className="chip">
-              <Hourglass className="size-3.5" /> {tc("roomEnds", { date: new Date(room.expiresAt) })}
-            </span>
-          </div>
-          <h1 className="font-display text-4xl leading-tight font-bold break-words">{room.eventName}</h1>
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="min-w-0 font-display text-3xl leading-tight font-bold break-words lg:text-4xl">{room.eventName}</h1>
+        <span className={`chip ${lobby ? "bg-mint" : "bg-lilac"}`}>
+          <span className={`size-2.5 rounded-full ${lobby ? "animate-pulse bg-leaf" : "bg-ink"}`} />
+          {lobby ? t("lobbyOpen") : t("namesDrawn")}
+        </span>
+        <span className="chip hidden sm:inline-flex">
+          <Hourglass className="size-3.5" /> {tc("roomEnds", { date: new Date(room.expiresAt) })}
+        </span>
+      </div>
 
-          <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)]">
+      {/* Phones: one part at a time, so the page never scrolls. Desktops show everything. */}
+      <div className="mb-3 flex shrink-0 gap-1 rounded-2xl border-[3px] border-edge bg-white p-1 lg:hidden" role="tablist">
+        {(["invite", "people", "setup"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`h-10 flex-1 rounded-xl font-display font-semibold whitespace-nowrap ${tab === k ? "bg-ink text-cream" : ""}`}
+          >
+            {k === "people" ? `${tdash(`tab.${k}`)} · ${players.length}` : tdash(`tab.${k}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className={`flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-10 ${lobby ? "pb-20" : ""}`}>
+        <div className={`${tab === "people" ? "hidden lg:block" : ""} min-h-0 flex-1 overflow-y-auto pt-3 lg:pr-2`}>
+          <div className={`${tab === "invite" ? "grid" : "hidden lg:grid"} grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)]`}>
             {lobby ? (
               <section className="card relative flex items-center gap-4 bg-sky p-4">
                 <Sticker className="absolute -top-3 -left-2" tilt={-6}>
@@ -251,14 +272,14 @@ function HostDashboard() {
               </section>
             )}
 
-            <section className="card space-y-3 bg-butter p-4">
-              <div>
-                <p className="font-display text-lg font-semibold">{t("hostLinkTitle")}</p>
-                <p className="text-sm font-semibold text-ink-soft">{t("hostLinkHint")}</p>
-                <CopyButton text={hostLink} className="btn btn-sm btn-dark mt-2" />
-              </div>
-              {me && me.linkToken && (
-                <div className="flex items-center gap-3 border-t-2 border-dashed border-edge/25 pt-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-[3px] border-edge bg-butter px-4 py-3 shadow-pop-sm">
+              <LockKeyhole className="size-5 shrink-0" strokeWidth={2.5} />
+              <p className="min-w-40 flex-1 text-sm font-bold">{tready("banner")}</p>
+              <CopyButton text={hostLink} className="btn btn-sm btn-dark shrink-0" />
+            </div>
+            {me && me.linkToken && (
+              <section className="card p-3">
+                <div className="flex items-center gap-3">
                   <Avatar id={me.avatar} size={44} />
                   <div className="min-w-0 flex-1">
                     <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
@@ -268,22 +289,20 @@ function HostDashboard() {
                     {t("open")}
                   </Link>
                 </div>
-              )}
-            </section>
+              </section>
+            )}
+            <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft">{t("nextUp")}</p>
           </div>
 
-          <div className="mt-4">
+          <div className={`${tab === "setup" ? "" : "hidden lg:block"} space-y-4 lg:mt-4`}>
             <WishlistProgress players={players} settings={room.settings} />
-          </div>
-          <div className="mt-4">
             <SettingsSummary settings={room.settings} onEdit={() => setSheet("settings")} />
+            <RulesSection token={token} players={players} rules={rules} lobby={lobby} onAddRule={() => setSheet("rule")} onChanged={load} />
           </div>
-
-          <p className="mt-6 hidden rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft lg:block">{t("nextUp")}</p>
         </div>
 
-        <div>
-          <div className="mt-8 mb-3 flex items-center justify-between lg:mt-0">
+        <div className={`${tab === "people" ? "" : "hidden lg:block"} min-h-0 flex-1 overflow-y-auto pt-3`}>
+          <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-2xl font-semibold">
               {t("players")} <span className="text-ink-soft">{players.length}</span>
             </h2>
@@ -344,9 +363,6 @@ function HostDashboard() {
             </AnimatePresence>
           </ul>
 
-          <RulesSection token={token} players={players} rules={rules} lobby={lobby} onAddRule={() => setSheet("rule")} onChanged={load} />
-
-          <p className="mt-8 rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft lg:hidden">{t("nextUp")}</p>
         </div>
       </div>
 
@@ -559,6 +575,7 @@ function ToolHost({
             toggles={false}
             right={
               <>
+                <TutorialButton game={tool} />
                 <button className={btn} aria-label={tt("invite")} title={tt("invite")} onClick={() => setSheet("invite")}>
                   <UserPlus className="size-5" strokeWidth={2.5} />
                 </button>

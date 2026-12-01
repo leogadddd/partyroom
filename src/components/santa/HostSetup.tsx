@@ -9,6 +9,8 @@ import { useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { Spinner } from "@/components/PartyLoader";
+import { SoundToggle } from "@/components/SoundToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { CopyButton, Sheet, Toggle } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { drawIssues } from "@/lib/draw";
@@ -42,6 +44,7 @@ const useErr = () => {
 
 export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: boolean; onClose: () => void; token: string; view: HostView; onSaved: (v: HostView) => void }) {
   const t = useTranslations("setup");
+  const tl = useTranslations("lobby");
   const errText = useErr();
   const s = view.room.settings;
   const locked = view.room.status !== "lobby";
@@ -87,6 +90,17 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
 
   return (
     <Sheet open={open} onClose={onClose} title={t("settingsTitle")}>
+      {/* This screen's own preferences, kept here so the header stays uncluttered on phones. */}
+      <div className="mb-4 grid grid-cols-2 gap-3">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border-[3px] border-edge bg-white px-3 py-2">
+          <span className="font-display font-semibold">{tl("sound")}</span>
+          <SoundToggle className="size-10" />
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-2xl border-[3px] border-edge bg-white px-3 py-2">
+          <span className="font-display font-semibold">{tl("theme")}</span>
+          <ThemeToggle className="size-10" />
+        </div>
+      </div>
       <form
         className="space-y-4"
         onSubmit={(e) => {

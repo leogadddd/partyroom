@@ -32,7 +32,8 @@ function Burst() {
   );
 }
 
-export function AvatarPicker({ value, onChange, size = 76 }: { value: string | null; onChange: (id: string) => void; size?: number }) {
+/** `compact` packs all 24 into four rows of six, so a picker fits on one phone screen. */
+export function AvatarPicker({ value, onChange, size = 76, compact = false }: { value: string | null; onChange: (id: string) => void; size?: number; compact?: boolean }) {
   const t = useTranslations("avatars");
   // Bumped on every pick so the same avatar can celebrate again.
   const [pick, setPick] = useState(0);
@@ -47,7 +48,7 @@ export function AvatarPicker({ value, onChange, size = 76 }: { value: string | n
   }, [pick]);
 
   return (
-    <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6" role="radiogroup">
+    <div className={`grid ${compact ? "grid-cols-6 gap-1.5 sm:gap-2.5" : "grid-cols-4 gap-2.5 sm:grid-cols-6"}`} role="radiogroup">
       {AVATAR_IDS.map((id) => {
         const selected = value === id;
         return (

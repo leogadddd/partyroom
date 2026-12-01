@@ -1,38 +1,22 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Clock, Crown, Gift, Heart, Lock, Plus, QrCode, Smartphone, Sparkles, UserX, Users, X } from "lucide-react";
+import { ArrowRight, Clock, Crown, Gift, Heart, Lock, Plus, QrCode, Smartphone, UserX, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
-import { Avatar, AVATAR_IDS } from "@/components/avatars";
+import { useEffect, useState } from "react";
+import { Avatar } from "@/components/avatars";
 import { GiftBox } from "@/components/GiftBox";
 import { HeroScene } from "@/components/HeroScene";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Doodle, FloatingDoodles, Sticker } from "@/components/ui";
+import { AvatarParade, Reveal, SiteFooter, SiteHeader } from "@/components/site";
+import { Doodle, Sticker } from "@/components/ui";
 import { forgetSeat, getSeats, seatHref, type Seat } from "@/lib/client/seats";
 import { GAMES } from "@/lib/games";
-
-/** Fades a section up as it scrolls into view. */
-function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ type: "spring", stiffness: 140, damping: 18, delay }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 
 export default function Landing() {
   const t = useTranslations("home");
   const tl = useTranslations("landing");
-  const tc = useTranslations("common");
   const tg = useTranslations("games");
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -63,37 +47,10 @@ export default function Landing() {
 
   return (
     <div className="relative flex-1 overflow-x-clip">
-      {/* nav */}
-      <header className="sticky top-0 z-40 border-b-[3px] border-transparent bg-cream/95">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8">
-          <Link href="/" className="group flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
-            <span className="pr-wiggle-hover inline-block">
-              <Avatar id="santa" size={36} alive />
-            </span>
-            {tc("brand")}
-            <span className="-ml-2 text-orange">.</span>
-          </Link>
-          <nav className="flex items-center gap-1 sm:gap-2">
-            <a href="#how" className="hidden rounded-xl px-3 py-2 font-display font-semibold hover:bg-white md:block">
-              {tl("navHow")}
-            </a>
-            <a href="#games" className="hidden rounded-xl px-3 py-2 font-display font-semibold hover:bg-white md:block">
-              {tl("navGames")}
-            </a>
-            <ThemeToggle className="size-11" />
-            <Link href="/join" className="btn btn-sm hidden sm:inline-flex">
-              {tl("navJoin")}
-            </Link>
-            <Link href="/create" className="btn btn-sm btn-primary">
-              <Plus className="size-4" strokeWidth={3} /> {tl("navCreate")}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* hero */}
       <section className="relative">
-        <FloatingDoodles />
         <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-12 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-16 lg:pb-20">
           <div className="relative">
             <motion.div
@@ -207,15 +164,7 @@ export default function Landing() {
         </section>
       )}
 
-      {/* avatar parade */}
-      <div className="-rotate-1 overflow-hidden border-y-[3px] border-edge bg-ink py-3 dark:bg-[#0a0a0a]" aria-hidden>
-        {/* Own GPU layer and no blinking inside, so sliding it never repaints. */}
-        <div className="pr-marquee flex w-max gap-3 will-change-transform [contain:paint]" style={{ ["--d" as string]: "50s" }}>
-          {[...AVATAR_IDS, ...AVATAR_IDS].map((id, i) => (
-            <Avatar key={i} id={id} size={56} alive={false} />
-          ))}
-        </div>
-      </div>
+      <AvatarParade />
 
       {/* how it works */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:px-8 lg:py-24">
@@ -301,15 +250,9 @@ export default function Landing() {
             );
             return (
               <Reveal key={g.id} delay={(i % 4) * 0.06}>
-                {g.live ? (
-                  <Link href={"solo" in g ? `/play/${g.id}` : `/create?game=${g.id}`} className="block h-full">
-                    {inner}
-                  </Link>
-                ) : (
-                  <div className="h-full" aria-disabled>
-                    {inner}
-                  </div>
-                )}
+                <Link href={`/games/${g.id}`} className="block h-full">
+                  {inner}
+                </Link>
               </Reveal>
             );
           })}
@@ -358,18 +301,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      <footer className="border-t-[3px] border-edge bg-cream-deep">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-center md:flex-row md:px-8 md:text-left">
-          <p className="font-display text-xl font-bold">
-            {tc("brand")}
-            <span className="text-orange">.</span>
-          </p>
-          <p className="font-hand text-xl text-ink-soft">{t("footer")}</p>
-          <Link href="/mockups" className="chip bg-lilac">
-            <Sparkles className="size-4" /> {tc("screens")}
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

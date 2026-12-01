@@ -10,14 +10,15 @@ import { AvatarPicker } from "@/components/AvatarPicker";
 import { GiftBox } from "@/components/GiftBox";
 import { ReactionBar, ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { DrawShow } from "@/components/santa/DrawShow";
+import { TutorialButton } from "@/components/Tutorial";
 import { ToolPanel } from "@/components/tools/ToolPanel";
 import { isToolId } from "@/lib/tools";
 import { Details, Reveal, useLocalFlag } from "@/components/santa/Reveal";
-import { WishlistEditor } from "@/components/santa/Wishlist";
+import { MatchWishlist, WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar } from "@/components/ui";
+import { CopyButton, Doodle, Phone, Sheet, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useRoomLive } from "@/lib/client/live";
 import { useJoinSound } from "@/lib/client/sound";
@@ -27,7 +28,6 @@ import type { PlayerView } from "@/lib/types";
 function PlayerPage() {
   const { token } = useParams<{ token: string }>();
   const search = useSearchParams();
-  const isNew = search.get("new") === "1";
   const skipHat = search.get("gift") === "1";
   const t = useTranslations("lobby");
   const tc = useTranslations("common");
@@ -36,6 +36,7 @@ function PlayerPage() {
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | "settings" | "look">(null);
+  const [ptab, setPtab] = useState<"match" | "theirs" | "mine">("match");
   const router = useRouter();
   const [opened, setOpened] = useLocalFlag(`partyroom:unwrapped:${token}`);
 
@@ -135,9 +136,12 @@ function PlayerPage() {
                 title={room.eventName}
                 toggles={false}
                 right={
-                  <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
-                    <Settings2 className="size-5" strokeWidth={2.5} />
-                  </button>
+                  <>
+                    <TutorialButton game={tool} />
+                    <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
+                      <Settings2 className="size-5" strokeWidth={2.5} />
+                    </button>
+                  </>
                 }
               />
               <WhoStrip players={players} meId={me.id} onMe={() => setSheet("look")} />
@@ -160,53 +164,101 @@ function PlayerPage() {
     );
 
   return (
-    <Phone size="md" className="pr-enter pb-44">
+    <Phone size="md" fit className="pr-enter">
       <ReactionFloats floats={reactions.floats} />
       {showing && <DrawShow players={players} match={view.match} skipHat={skipHat} onClose={() => setOpened(true)} />}
       <TopBar
         title={room.eventName}
         toggles={false}
         right={
-          <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
-            <Settings2 className="size-5" strokeWidth={2.5} />
-          </button>
+          <>
+            <TutorialButton game="santa" />
+            <button type="button" className="icon-btn size-10 sm:size-12" onClick={() => setSheet("settings")} aria-label={t("settings")} title={t("settings")}>
+              <Settings2 className="size-5" strokeWidth={2.5} />
+            </button>
+          </>
         }
       />
 
-      {/* Phones: who's here first, then the waiting card. Wider screens: side by side. */}
-      <div className="flex flex-col md:grid md:grid-cols-2 md:items-start md:gap-8">
-        <div className={drawn ? "" : "mt-6 md:mt-0"}>
-          {isNew && (
-            <section className="card relative mb-6 hidden bg-pink p-4 md:block">
-              <Sticker className="absolute -top-4 right-3" tilt={5} color="bg-white">
-                {t("shhh")}
-              </Sticker>
-              <p className="font-display text-xl font-bold">{t("welcomeTitle", { name: me.name })}</p>
-              <p className="mt-1 font-semibold">{t("welcomeBody")}</p>
+      {/* After the gift is opened: one part at a time, so nothing scrolls. */}
+      {drawn && opened && (
+        <div className="mb-3 flex shrink-0 gap-1 rounded-2xl border-[3px] border-edge bg-white p-1" role="tablist">
+          {(["match", "theirs", "mine"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={ptab === k}
+              onClick={() => setPtab(k)}
+              className={`h-10 min-w-0 flex-1 truncate rounded-xl px-1 font-display text-sm font-semibold sm:text-base ${ptab === k ? "bg-ink text-cream" : ""}`}
+            >
+              {t(`tab.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        {!drawn ? (
+          <div className="flex h-full flex-col gap-4">
+            <section className="flex min-h-0 flex-1 flex-col">
+              <div className="mb-3 flex shrink-0 items-center justify-between">
+                <h2 className="font-display text-xl font-semibold">{t("whosHere")}</h2>
+                <span className="chip bg-mint">
+                  <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
+                </span>
+              </div>
+              <div className="grid min-h-0 grid-cols-4 content-start gap-3 overflow-y-auto pt-1 sm:grid-cols-6">
+                <AnimatePresence>
+                  {players.map((p) => (
+                    <motion.div
+                      key={p.id}
+                      layout
+                      initial={{ scale: 0.4, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.4, opacity: 0 }}
+                      transition={{ type: "spring", stiffness: 380, damping: 18 }}
+                      className="flex flex-col items-center"
+                    >
+                      {p.id === me.id ? (
+                        <button type="button" onClick={() => setSheet("look")} aria-label={t("changeLook")} className="relative rounded-[18px] transition-transform active:scale-95">
+                          <Avatar id={p.avatar} size={60} ring bob />
+                          <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-edge bg-orange text-white">
+                            <Pencil className="size-3" strokeWidth={3} />
+                          </span>
+                        </button>
+                      ) : (
+                        <Avatar id={p.avatar} size={60} />
+                      )}
+                      <p className="mt-1 w-full truncate text-center text-xs font-bold">{p.id === me.id ? tc("you") : p.name}</p>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
             </section>
-          )}
-
-          {drawn ? (
-            <Reveal token={token} match={view.match} details={view.details} matchWishlist={view.matchWishlist} open={opened} setOpen={setOpened} />
-          ) : (
-            <>
-              <section className="card relative overflow-hidden bg-lilac p-5 text-center">
-                <Doodle kind="sparkle" color="#fff" className="absolute top-3 left-4 size-6" />
-                <Doodle kind="sparkle" color="#ffd43b" className="absolute right-6 bottom-4 size-8" />
-                <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="mx-auto w-fit">
-                  <GiftBox size={110} />
-                </motion.div>
-                <p className="mt-2 font-display text-2xl font-bold">{t("waitingTitle")}</p>
-                <p className="font-semibold">{t("waitingBody")}</p>
-              </section>
+            <section className="card relative flex shrink-0 items-center gap-4 overflow-hidden bg-lilac p-4">
+              <Doodle kind="sparkle" color="#ffd43b" className="absolute right-4 bottom-3 size-7" />
+              <motion.div animate={{ rotate: [0, -6, 6, -3, 0] }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 1.2 }} className="shrink-0">
+                <GiftBox size={72} />
+              </motion.div>
+              <div className="min-w-0">
+                <p className="font-display text-xl font-bold">{t("waitingTitle")}</p>
+                <p className="text-sm font-semibold">{t("waitingBody")}</p>
+              </div>
+            </section>
+            <div className="shrink-0 [&>div]:mt-0">
               <Details details={view.details} />
-            </>
-          )}
-
-          {/* Wishlists come after the draw, once you've opened your gift. */}
-          {drawn && opened && (
-          <section className="mt-8">
-            <h2 className="font-display text-2xl font-semibold">{tw("mine")}</h2>
+            </div>
+          </div>
+        ) : !opened || ptab === "match" ? (
+          <>
+            <Reveal token={token} match={view.match} details={view.details} matchWishlist={view.matchWishlist} open={opened} setOpen={setOpened} extras={false} />
+            {opened && <Details details={view.details} />}
+          </>
+        ) : ptab === "theirs" ? (
+          <MatchWishlist name={view.match?.name ?? ""} items={view.matchWishlist} due={view.details.wishlistDue} hidden={false} />
+        ) : (
+          <>
             <p className="mb-3 font-semibold text-ink-soft">{tw("hintAfter")}</p>
             <WishlistEditor
               key={view.wishlistLocked ? "locked" : "open"}
@@ -216,60 +268,23 @@ function PlayerPage() {
               due={view.details.wishlistDue}
               onSaved={(items) => setView((v) => (v ? { ...v, wishlist: items } : v))}
             />
-          </section>
-          )}
-        </div>
-
-        <div className={drawn ? "" : "order-first md:order-none"}>
-          <div className={`mb-3 flex items-center justify-between md:mt-0 ${drawn ? "mt-6" : ""}`}>
-            <h2 className="font-display text-xl font-semibold">{t("whosHere")}</h2>
-            <span className="chip bg-mint">
-              <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
-            </span>
-          </div>
-          <div className="grid grid-cols-4 gap-3">
-            <AnimatePresence>
-              {players.map((p) => (
-                <motion.div
-                  key={p.id}
-                  layout
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.4, opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 380, damping: 18 }}
-                  className="flex flex-col items-center"
-                >
-                  {p.id === me.id ? (
-                    <button type="button" onClick={() => setSheet("look")} aria-label={t("changeLook")} className="relative rounded-[18px] transition-transform active:scale-95">
-                      <Avatar id={p.avatar} size={64} ring bob />
-                      <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-edge bg-orange text-white">
-                        <Pencil className="size-3" strokeWidth={3} />
-                      </span>
-                    </button>
-                  ) : (
-                    <Avatar id={p.avatar} size={64} />
-                  )}
-                  <p className="mt-1 w-full truncate text-center text-xs font-bold">{p.id === me.id ? tc("you") : p.name}</p>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-          <p className="mt-4 text-center font-hand text-lg text-ink-soft">{t("tapToChange")}</p>
-        </div>
+          </>
+        )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-edge bg-cream/95 px-4 py-2 backdrop-blur">
+      {/* Reactions and your private link, as the screen's last row. */}
+      <div className="-mx-4 -mb-4 shrink-0 border-t-[3px] border-edge bg-cream/95 px-4 pt-1.5 pb-2 md:-mx-8 md:px-8">
         <ReactionBar
-          className="mx-auto max-w-md md:max-w-3xl md:px-4"
+          className="mx-auto max-w-md md:max-w-3xl"
           onReact={(e) => {
             reactions.show(e, me);
             sendReaction({ pid: me.id, e });
           }}
         />
-        <div className="mx-auto mt-1 flex max-w-md items-center gap-3 border-t-2 border-dashed border-edge/25 pt-2 md:max-w-3xl md:px-4">
-          <ShieldAlert className="size-5 shrink-0 text-cherry" />
-          <p className="flex-1 text-sm leading-tight font-bold">{tc("keepPrivate")}</p>
-          <CopyButton text={link} label={tc("copyMyLink")} className="btn btn-sm btn-dark" />
+        <div className="mx-auto mt-1 flex max-w-md items-center gap-2 border-t-2 border-dashed border-edge/25 pt-1.5 md:max-w-3xl">
+          <ShieldAlert className="size-4 shrink-0 text-cherry" />
+          <p className="min-w-0 flex-1 truncate text-xs font-bold">{tc("keepPrivate")}</p>
+          <CopyButton text={link} label={tc("copyMyLink")} className="btn btn-sm btn-dark h-9 shrink-0" />
         </div>
       </div>
 

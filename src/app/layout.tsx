@@ -3,6 +3,7 @@ import { Fredoka, Gochi_Hand, Nunito } from "next/font/google";
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
 import { MotionRoot } from "@/components/MotionRoot";
+import { FloatingDoodles } from "@/components/ui";
 import { siteUrl } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -53,6 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {THEME_SCRIPT}
         </Script>
         <NextIntlClientProvider>
+          {/* One doodle layer for the whole screen, behind every page. */}
+          <FloatingDoodles screen />
           <MotionRoot>{children}</MotionRoot>
         </NextIntlClientProvider>
       </body>

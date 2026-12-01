@@ -1,12 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { EyeOff, Gamepad2, Smartphone, Tv } from "lucide-react";
+import { Gamepad2, LockKeyhole, Tv } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useSyncExternalStore } from "react";
-import { Confetti, CopyButton, Doodle, Sticker } from "@/components/ui";
+import { Confetti, CopyButton, Sticker } from "@/components/ui";
 import { play } from "@/lib/client/sound";
 
 /**
@@ -53,7 +52,7 @@ export function SaveHostLinkSheet({
       role="dialog"
       aria-modal
       aria-labelledby="ready-title"
-      className="paper fixed inset-0 z-[60] overflow-y-auto"
+      className="paper fixed inset-0 z-[60] overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -69,70 +68,42 @@ export function SaveHostLinkSheet({
           <p className="mt-2 font-semibold text-ink-soft md:text-lg">{intro ?? t("intro")}</p>
         </motion.div>
 
-        <div className="grid items-stretch gap-5 md:grid-cols-[1.1fr_1fr] md:gap-8">
-          {/* Your controls: private */}
-          <motion.section
-            initial={{ y: 30, opacity: 0, rotate: -2 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.08 }}
-            className="card relative bg-butter p-5 md:p-6"
-          >
-            <Doodle kind="sparkle" color="#ff962e" className="absolute -top-3 -right-3 size-8" />
-            <div className="flex items-center gap-2">
-              <Gamepad2 className="size-6" strokeWidth={2.5} />
-              <h2 className="font-display text-2xl font-bold">{t("controlsTitle")}</h2>
-            </div>
+        {/* The one thing to know, in one line, with the copy right there. */}
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.08 }}
+          className="mx-auto flex w-full max-w-xl flex-wrap items-center gap-3 rounded-2xl border-[3px] border-edge bg-butter px-4 py-3 shadow-pop-sm"
+        >
+          <LockKeyhole className="size-6 shrink-0" strokeWidth={2.5} />
+          <p className="min-w-48 flex-1 font-bold">{t("banner")}</p>
+          <CopyButton text={hostLink} label={t("copy")} className="btn btn-sm btn-dark shrink-0" />
+        </motion.div>
 
-            {/* Desktop: scan to put the controls in your pocket. */}
-            <div className="mt-4 hidden items-center gap-5 md:flex">
-              <div className="qr-paper shrink-0 rounded-2xl border-[3px] border-edge p-2.5 shadow-pop-sm">
-                <QRCodeSVG value={hostLink} size={148} fgColor="#231b16" />
-              </div>
-              <div>
-                <p className="flex items-center gap-2 font-display text-xl leading-tight font-semibold">
-                  <Smartphone className="size-5 shrink-0" strokeWidth={2.5} /> {t("scanTitle")}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-ink-soft">{t("scanBody")}</p>
-              </div>
-            </div>
-            <p className="mt-2 font-semibold md:hidden">{t("phoneBody")}</p>
-
-            <p className="mt-4 flex items-start gap-2 rounded-xl border-2 border-edge bg-cherry px-3 py-2 text-sm font-bold text-white">
-              <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={2.75} /> {t("caution")}
-            </p>
-
-            <CopyButton text={hostLink} label={t("copy")} className="btn btn-sm mt-4 w-full" />
-            <p className="mt-2 text-center text-xs font-bold text-ink-soft">{t("backup")}</p>
-          </motion.section>
-
-          {/* What next */}
-          <motion.section
-            initial={{ y: 30, opacity: 0, rotate: 2 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.16 }}
-            className="flex flex-col justify-center gap-3"
-          >
-            {/* Laptop: this screen becomes the TV. */}
-            <Link href={tvHref} className="btn btn-primary hidden h-auto flex-col items-start gap-1 px-6 py-5 text-left md:flex">
-              <span className="flex items-center gap-2 text-2xl">
-                <Tv className="size-7" strokeWidth={2.5} /> {t("tvTitle")}
-              </span>
-              <span className="text-base font-semibold opacity-90">{t("tvBody")}</span>
-            </Link>
-            <button type="button" className="btn hidden md:flex" onClick={() => onOpen(hostToken)}>
-              <Gamepad2 className="size-5" strokeWidth={2.5} /> {t("controlsHere")}
-            </button>
-
-            {/* Phone: the controls are this screen. */}
-            <button type="button" className="btn btn-primary h-16 text-xl md:hidden" onClick={() => onOpen(hostToken)}>
-              <Gamepad2 className="size-6" strokeWidth={2.5} /> {t("openControls")}
-            </button>
-            <Link href={tvHref} className="btn md:hidden">
-              <Tv className="size-5" strokeWidth={2.5} /> {t("tvHere")}
-            </Link>
-            <p className="text-center text-sm font-semibold text-ink-soft">{t("tvLater")}</p>
-          </motion.section>
-        </div>
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.16 }}
+          className="mx-auto mt-6 grid w-full max-w-xl gap-3"
+        >
+          {/* Laptop: this screen becomes the TV. Phone: this screen is the controls. */}
+          <Link href={tvHref} className="btn btn-primary hidden h-auto flex-col items-start gap-1 px-6 py-5 text-left md:flex">
+            <span className="flex items-center gap-2 text-2xl">
+              <Tv className="size-7" strokeWidth={2.5} /> {t("tvTitle")}
+            </span>
+            <span className="text-base font-semibold opacity-90">{t("tvBody")}</span>
+          </Link>
+          <button type="button" className="btn hidden md:flex" onClick={() => onOpen(hostToken)}>
+            <Gamepad2 className="size-5" strokeWidth={2.5} /> {t("controlsHere")}
+          </button>
+          <button type="button" className="btn btn-primary h-16 text-xl md:hidden" onClick={() => onOpen(hostToken)}>
+            <Gamepad2 className="size-6" strokeWidth={2.5} /> {t("openControls")}
+          </button>
+          <Link href={tvHref} className="btn md:hidden">
+            <Tv className="size-5" strokeWidth={2.5} /> {t("tvHere")}
+          </Link>
+          <p className="text-center text-sm font-semibold text-ink-soft">{t("tvLater")}</p>
+        </motion.div>
       </div>
     </motion.div>
   );

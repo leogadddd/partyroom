@@ -10,7 +10,7 @@ import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { Spinner } from "@/components/PartyLoader";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
-import { FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
+import { Doodle, Phone, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { play } from "@/lib/client/sound";
 import { getSeats, saveSeat, seatHref, type Seat } from "@/lib/client/seats";
@@ -108,11 +108,12 @@ function JoinFlow() {
   const steps = [t("stepCode"), t("stepName"), t("stepAvatar")];
 
   return (
-    <Phone className="relative">
-      <FloatingDoodles />
-      <TopBar back={step === 0 ? "/" : undefined} title={room?.eventName ?? t("title")} />
-      <div className="md:mt-6 md:rounded-[28px] md:border-[3px] md:border-edge md:bg-white md:p-8 md:shadow-pop-lg">
-        <ol className="mb-6 flex gap-2">
+    <Phone size="lg" fit className="relative">
+      <TopBar back="/" onBack={step > 0 ? () => setStep(step - 1) : undefined} title={room?.eventName ?? t("title")} />
+      <div className="flex min-h-0 flex-1 md:my-auto md:flex-none md:grid md:grid-cols-[1fr_1.15fr] md:overflow-hidden md:rounded-[28px] md:border-[3px] md:border-edge md:bg-white md:shadow-pop-lg">
+        <JoinSide />
+        <div className="min-h-0 flex-1 md:p-8">
+        <ol className="mb-4 flex gap-2">
           {steps.map((s, i) => (
             <li key={s} className="flex-1">
               <button
@@ -266,18 +267,18 @@ function JoinFlow() {
 
             {step === 2 && (
               <div>
-                <div className="mb-5 flex items-center gap-4">
+                <div className="mb-4 flex items-center gap-4">
                   <motion.div key={avatar} initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
-                    <Avatar id={avatar ?? "bear"} size={88} className={avatar ? "" : "opacity-40 grayscale"} />
+                    <Avatar id={avatar ?? "bear"} size={72} className={avatar ? "" : "opacity-40 grayscale"} />
                   </motion.div>
                   <div>
                     <h2 className="font-display text-3xl leading-tight font-bold">{t("avatarTitle")}</h2>
                     <p className="font-semibold text-ink-soft">{avatar ? t("avatarHint", { name: name.trim(), avatar: ta(avatar) }) : t("avatarHintEmpty")}</p>
                   </div>
                 </div>
-                <AvatarPicker value={avatar} onChange={setAvatar} />
+                <AvatarPicker value={avatar} onChange={setAvatar} compact />
                 {error && <p className="mt-3 font-bold text-cherry">{errText(error)}</p>}
-                <div className="sticky bottom-4 mt-6">
+                <div className="mt-4">
                   <button className="btn btn-primary w-full" disabled={!avatar || busy} onClick={join}>
                     {busy ? t("joining") : t("submit")} {busy ? <Spinner /> : <ArrowRight className="size-5" strokeWidth={3} />}
                   </button>
@@ -286,16 +287,45 @@ function JoinFlow() {
             )}
           </motion.div>
         </AnimatePresence>
+        </div>
       </div>
 
       {room && (
-        <div className="mt-8 text-center">
+        <div className="mt-3 shrink-0 text-center">
           <Sticker tilt={2} color="bg-white">
             {t("roomSticker", { code: room.code })}
           </Sticker>
         </div>
       )}
     </Phone>
+  );
+}
+
+/** Tablets and desktops: a friendly panel beside the steps. */
+function JoinSide() {
+  const t = useTranslations("join");
+  return (
+    <aside className="relative hidden flex-col items-center justify-center overflow-hidden bg-sky p-8 text-center md:flex">
+      <Doodle kind="sparkle" color="#fff" className="pr-float absolute top-8 left-8 size-9" />
+      <Doodle kind="star" color="#ffd43b" className="pr-float absolute right-10 bottom-10 size-10" />
+      <div className="flex -space-x-4">
+        {["fox", "panda", "bunny"].map((a, i) => (
+          <span key={a} style={{ rotate: `${(i - 1) * 9}deg`, translate: `0 ${i === 1 ? -10 : 0}px` }}>
+            <Avatar id={a} size={96} bob />
+          </span>
+        ))}
+      </div>
+      <p className="mt-5 font-display text-4xl leading-tight font-bold">{t("sideTitle")}</p>
+      <p className="mt-1 font-semibold text-ink-soft">{t("sideBody")}</p>
+      <ul className="mt-6 space-y-2 text-left font-bold">
+        {[t("side1"), t("side2"), t("side3")].map((line, i) => (
+          <li key={i} className="flex items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-edge bg-white font-display text-sm">{i + 1}</span>
+            {line}
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 

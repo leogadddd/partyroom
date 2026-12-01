@@ -145,7 +145,16 @@
     "laterNote": "Budget, dates, rules and a note come with the Secret Santa setup. All optional.",
     "submit": "Create room",
     "creating": "Creating…",
-    "eventNameTools": "Game night"
+    "eventNameTools": "Game night",
+    "stepGame": "Game",
+    "stepYou": "You",
+    "next": "Next",
+    "organiserNote": "You'll run the room without playing. You can join in later from settings.",
+    "side1": "Pick a game and name the party",
+    "side2": "Share the QR code or the room code",
+    "side3": "Everyone plays on their own phone",
+    "optional": "optional",
+    "passwordHint": "Guests joining by code or QR will need it."
   },
   "join": {
     "title": "Join a room",
@@ -173,7 +182,12 @@
     "unlocking": "Checking…",
     "show": "Show password",
     "hide": "Hide password",
-    "differentCode": "Use a different code"
+    "differentCode": "Use a different code",
+    "sideTitle": "Join the party",
+    "sideBody": "Three quick steps and you're in. No app, no sign-up.",
+    "side1": "Type the code from the host's screen",
+    "side2": "Tell everyone your name",
+    "side3": "Pick your look"
   },
   "lobby": {
     "welcomeTitle": "You're in, {name}!",
@@ -192,7 +206,12 @@
     "theme": "Light / dark",
     "leave": "Leave room",
     "leaveConfirm": "Tap again to leave",
-    "leaveHint": "Your link stops working. You can join again with the room code."
+    "leaveHint": "Your link stops working. You can join again with the room code.",
+    "tab": {
+      "match": "Your match",
+      "theirs": "Their wishlist",
+      "mine": "My wishlist"
+    }
   },
   "host": {
     "lobbyOpen": "Lobby open",
@@ -390,7 +409,12 @@
     "copying": "Creating…",
     "copyHint": "For anyone who missed the draw.",
     "newRoomTitle": "Your new room is ready",
-    "newRoomBody": "Same settings, no players yet. Save its host link: it's the only way back to it."
+    "newRoomBody": "Same settings, no players yet. Save its host link: it's the only way back to it.",
+    "tab": {
+      "invite": "Invite",
+      "people": "People",
+      "setup": "Setup"
+    }
   },
   "ended": {
     "title": "This room has ended",
@@ -509,20 +533,15 @@
   "ready": {
     "sticker": "let's party!",
     "title": "Your room is ready!",
-    "intro": "Two quick things: keep your controls, then put the room up on the big screen.",
-    "controlsTitle": "Your host controls",
-    "scanTitle": "Scan with your phone",
-    "scanBody": "Run the party from your pocket: add people, set the budget, draw names. Opening it also saves it on that phone.",
-    "phoneBody": "This link is how you get back to your controls. Bookmark it or copy it somewhere safe.",
-    "caution": "Only for you. Anyone with this link can run your room, and we can't send you a new one.",
+    "intro": "Put the room up on a big screen, or run it right from here.",
     "copy": "Copy link",
-    "backup": "Back it up somewhere: it's the only way back in.",
     "tvTitle": "Start TV mode",
     "tvBody": "Use this screen as the TV: guests scan to join and see the draw live.",
     "controlsHere": "Open controls on this screen",
     "openControls": "Open my controls",
     "tvHere": "Use this screen as the TV",
-    "tvLater": "You can open TV mode anytime from your controls."
+    "tvLater": "You can open TV mode anytime from your controls.",
+    "banner": "Save this link: it's the only way back to your host controls."
   },
   "tools": {
     "nothingYet": "Ready when you are!",
@@ -568,5 +587,341 @@
     "invite": "Invite",
     "inviteTitle": "Invite people",
     "here": "{count, plural, =0 {Nobody yet} one {# here} other {# here}}"
+  },
+  "guide": {
+    "santa": {
+      "tagline": "Draw names on everyone's phone. Nobody peeks, not even you.",
+      "about": "Make a room, share the QR code, and everyone joins from their own phone. Set a budget and dates, stop couples drawing each other, then hit draw: every phone plays the reveal at once. Wishlists come after, so your Santa knows what to get.",
+      "players": "3–50 people",
+      "time": "5 min to set up",
+      "steps": {
+        "1": {
+          "t": "Make a room",
+          "b": "Pick Secret Santa, name the party, and choose a look."
+        },
+        "2": {
+          "t": "Keep your controls",
+          "b": "Scan the QR with your phone or copy your host link. It's the only way back in."
+        },
+        "3": {
+          "t": "Invite everyone",
+          "b": "Guests scan the room's QR or type the code. Add a budget, dates and rules while they join."
+        },
+        "4": {
+          "t": "Draw names",
+          "b": "Tap draw. Every phone and the TV plays the hat at the same moment."
+        },
+        "5": {
+          "t": "Open your gift",
+          "b": "Each person taps their own gift to unwrap it."
+        },
+        "6": {
+          "t": "Meet your match",
+          "b": "See who you're shopping for, then fill in your wishlist."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Nobody peeks",
+          "b": "Not even the host. Each phone only ever learns its own match."
+        },
+        "2": {
+          "t": "No couples, no repeats",
+          "b": "Add rules so partners or roommates never draw each other."
+        },
+        "3": {
+          "t": "Wishlists with links",
+          "b": "Three ideas each, so your Santa isn't guessing."
+        }
+      }
+    },
+    "coin": {
+      "tagline": "Heads or tails, settled in a tap.",
+      "about": "A proper 3D coin with a face on one side and a star on the other. Flip it alone, or make a room so everyone sees the same flip live on their phone and the TV.",
+      "players": "1 or more",
+      "time": "Instant",
+      "steps": {
+        "1": {
+          "t": "Call it",
+          "b": "Heads or tails? Say it out loud before you flip."
+        },
+        "2": {
+          "t": "Flip",
+          "b": "Tap Flip! and the coin spins up into the air."
+        },
+        "3": {
+          "t": "See where it lands",
+          "b": "Heads, or tails. No do-overs."
+        },
+        "4": {
+          "t": "Play with friends",
+          "b": "Make a room so every flip shows up on everyone's phone."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "A coin you can see",
+          "b": "Heads has a face with a crown, tails a star. Real 3D flip, real edge."
+        },
+        "2": {
+          "t": "Fair every time",
+          "b": "Each flip is a true 50/50, picked by your phone's secure random."
+        },
+        "3": {
+          "t": "Same flip for everyone",
+          "b": "In a room, every phone and the TV see one flip land."
+        }
+      }
+    },
+    "dice": {
+      "tagline": "Roll up to six dice, d4 to d20.",
+      "about": "Real 3D dice that tumble and land on a fair face. Pick the dice, roll, and get the total. Great for board games when the dice went missing.",
+      "players": "1 or more",
+      "time": "Instant",
+      "steps": {
+        "1": {
+          "t": "Pick your dice",
+          "b": "Choose d4 to d20 and how many to roll, up to six."
+        },
+        "2": {
+          "t": "Roll",
+          "b": "Tap Roll! and watch them tumble."
+        },
+        "3": {
+          "t": "Read the total",
+          "b": "Each die lands face up with the total underneath."
+        },
+        "4": {
+          "t": "Play with friends",
+          "b": "Make a room so the whole table sees every roll."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Real 3D dice",
+          "b": "They tumble, bounce and land on a proper face."
+        },
+        "2": {
+          "t": "d4 to d20",
+          "b": "Up to six dice at once, with the total worked out."
+        },
+        "3": {
+          "t": "No lost dice",
+          "b": "Your board game's dice are under the sofa again? Fine."
+        }
+      }
+    },
+    "picker": {
+      "tagline": "Pick someone, or split everyone into teams.",
+      "about": "Type in names, then let the slot machine choose who goes first, who pays, or who's on whose team. In a room it starts with everyone who joined.",
+      "players": "2–50 names",
+      "time": "Instant",
+      "steps": {
+        "1": {
+          "t": "Add names",
+          "b": "One per line. In a room, everyone who joined is already on the list."
+        },
+        "2": {
+          "t": "Pick",
+          "b": "Tap Pick! and the names shuffle past."
+        },
+        "3": {
+          "t": "Pick or make teams",
+          "b": "Get one name, a few, or teams of up to eight."
+        },
+        "4": {
+          "t": "Play with friends",
+          "b": "Make a room so everyone sees the pick at the same time."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Slot-machine drama",
+          "b": "Names whizz past and slow down before the big reveal."
+        },
+        "2": {
+          "t": "Teams in a tap",
+          "b": "Split everyone into 2 to 8 fair teams."
+        },
+        "3": {
+          "t": "Starts with your guests",
+          "b": "In a room, everyone who joined is already on the list."
+        }
+      }
+    },
+    "wheel": {
+      "tagline": "Spin for dinner, dares, or who's next.",
+      "about": "A big colourful wheel with up to 20 slices. It ticks past each one and slows to a stop, so everyone gets the drama.",
+      "players": "1 or more",
+      "time": "5 seconds a spin",
+      "steps": {
+        "1": {
+          "t": "Fill the wheel",
+          "b": "Add up to 20 slices: food, chores, dares, anything."
+        },
+        "2": {
+          "t": "Spin",
+          "b": "Tap Spin! and listen to it tick."
+        },
+        "3": {
+          "t": "Where it stops, goes",
+          "b": "The winning slice lights up."
+        },
+        "4": {
+          "t": "Play with friends",
+          "b": "Make a room so the wheel spins on every phone and the TV."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Up to 20 slices",
+          "b": "Dinner, dares, chores, who goes first, anything."
+        },
+        "2": {
+          "t": "Ticks as it spins",
+          "b": "Every slice clicks past the pointer before it stops."
+        },
+        "3": {
+          "t": "Big on the TV",
+          "b": "In a room, the whole party watches it slow down."
+        }
+      }
+    },
+    "score": {
+      "tagline": "Keep score for any game, live on every phone.",
+      "about": "Add players or teams and tap to add points. Everyone sees the leaderboard update live, and the TV shows who's winning.",
+      "players": "2 or more",
+      "time": "As long as the game",
+      "steps": {
+        "1": {
+          "t": "Add players",
+          "b": "Names or teams, with their avatars."
+        },
+        "2": {
+          "t": "Tap to score",
+          "b": "Plus or minus, and everyone sees it live."
+        },
+        "3": {
+          "t": "Crown a winner",
+          "b": "The leaderboard shows who's ahead."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Live on every phone",
+          "b": "Everyone sees the scores change instantly."
+        },
+        "2": {
+          "t": "Teams or players",
+          "b": "Track whoever is playing."
+        },
+        "3": {
+          "t": "TV leaderboard",
+          "b": "Who's winning, big on the screen."
+        }
+      }
+    },
+    "tod": {
+      "tagline": "Truth or Dare with decks from family-friendly to party.",
+      "about": "Pick a deck, take turns, and the card shows up big on the TV. Skip what you don't like.",
+      "players": "3 or more",
+      "time": "As long as you dare",
+      "steps": {
+        "1": {
+          "t": "Pick a deck",
+          "b": "Family, friends, or party."
+        },
+        "2": {
+          "t": "Take turns",
+          "b": "Truth or dare? The card appears for everyone."
+        },
+        "3": {
+          "t": "Skip or play",
+          "b": "Pass on any card, no questions asked."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Decks for every crowd",
+          "b": "From family dinner to after midnight."
+        },
+        "2": {
+          "t": "Cards on the TV",
+          "b": "Everyone reads the same card."
+        },
+        "3": {
+          "t": "Skip freely",
+          "b": "Nobody has to do anything they don't want to."
+        }
+      }
+    },
+    "mafia": {
+      "tagline": "Secret roles on every phone, with a narrator.",
+      "about": "Everyone gets a secret role on their own phone. The narrator runs nights and days, and the town votes. No cards to deal, nothing to peek at.",
+      "players": "6 or more",
+      "time": "20–40 min",
+      "steps": {
+        "1": {
+          "t": "Deal secret roles",
+          "b": "Each phone shows only its own role."
+        },
+        "2": {
+          "t": "Night and day",
+          "b": "The narrator guides each round."
+        },
+        "3": {
+          "t": "Vote",
+          "b": "The town votes to find the mafia."
+        }
+      },
+      "features": {
+        "1": {
+          "t": "Secret roles",
+          "b": "Only you see yours, on your own phone."
+        },
+        "2": {
+          "t": "Built-in narrator",
+          "b": "Guides each night and day round."
+        },
+        "3": {
+          "t": "No cards to deal",
+          "b": "Nothing to shuffle, lose or peek at."
+        }
+      }
+    }
+  },
+  "gamePage": {
+    "players": "Players",
+    "time": "Time",
+    "free": "Free, no sign-up",
+    "gallery": "Take a look",
+    "howTo": "How to play",
+    "stepOf": "Step {n} of {total}",
+    "next": "Next",
+    "prev": "Back",
+    "done": "Got it!",
+    "playNow": "Play now",
+    "startRoom": "Start a room",
+    "createRoom": "Create a room",
+    "soon": "Coming soon",
+    "soonBody": "We're building this one. Here's how it'll work:",
+    "tryLive": "Try one of these now",
+    "more": "More games",
+    "help": "How it works",
+    "whyKicker": "why it's fun",
+    "whyTitle": "Made for the party",
+    "roomKicker": "better together",
+    "roomTitle": "Play it in a room",
+    "roomBody": "Make a room and everyone joins with a code or QR. Anyone can flip, roll or spin, and it plays out on every phone and the TV at the same moment, with reactions flying.",
+    "room1": "Scan to join, no app",
+    "room2": "Live on every phone",
+    "room3": "Big on the TV",
+    "room4": "Emoji reactions",
+    "ctaTitle": "Ready to play {name}?",
+    "ctaBody": "Free, no sign-up, and it works in any phone's browser.",
+    "galleryKicker": "real screens",
+    "howKicker": "step by step",
+    "breadcrumbGames": "Games",
+    "soonCta": "Coming soon"
   }
 }

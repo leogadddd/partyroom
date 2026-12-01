@@ -290,30 +290,42 @@
   }
 }
 
+/* A soft fade when a screen's data arrives. Opacity only: moving or blurring
+   the whole page as it loads reads as a jolt. */
 @keyframes pr-enter {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pr-enter {
+  animation: pr-enter 180ms ease-out both;
+}
+
+/* ---------- page transitions (app/template.tsx) ----------
+   Old screen leaves fast, new one eases in just after, so they blend. */
+@keyframes pr-vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
-.pr-enter {
-  animation: pr-enter 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+@keyframes pr-vt-fade-out {
+  to {
+    opacity: 0;
+  }
 }
-
-/* ---------- page transitions (app/template.tsx) ----------
-   The whole page moves as one layer, so text never arrives before its cards. */
-@keyframes pr-page-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
+::view-transition-old(.pr-vt-out) {
+  animation: 130ms ease-in both pr-vt-fade-out;
 }
-.pr-page {
-  animation: pr-page-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+::view-transition-new(.pr-vt-in) {
+  animation: 240ms cubic-bezier(0.2, 0.8, 0.3, 1) 60ms both pr-vt-fade-in;
 }
 
 /* Theme switch: a quick circular wipe from the top right. */
