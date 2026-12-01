@@ -22,11 +22,17 @@ export function DrawShow({
   players,
   match,
   skipHat = false,
+  onHatDone,
+  onRevealed,
   onClose,
 }: {
   players: PublicPlayer[];
   match: PublicPlayer | null;
   skipHat?: boolean;
+  /** The hat finished: later visits can go straight to the gift. */
+  onHatDone?: () => void;
+  /** Their match is on screen: later visits skip the whole show. */
+  onRevealed?: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations("show");
@@ -39,8 +45,10 @@ export function DrawShow({
     const t1 = setTimeout(() => {
       setStage("match");
       play("reveal");
+      onRevealed?.();
     }, 1100);
     return () => clearTimeout(t1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
   // A couple of wiggles first: the anticipation is the fun part.
@@ -57,8 +65,15 @@ export function DrawShow({
         players={players}
         finale={
           <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
-            <h2 className="font-display text-5xl font-bold">{t("drawn")}</h2>
-            <button className="btn btn-primary mt-5 h-16 px-8 text-xl" onClick={() => setStage("gift")} autoFocus>
+            <h2 className="font-display text-4xl font-bold sm:text-5xl">{t("drawn")}</h2>
+            <button
+              className="btn btn-primary mt-4 h-16 px-8 text-xl"
+              onClick={() => {
+                onHatDone?.();
+                setStage("gift");
+              }}
+              autoFocus
+            >
               <Gift className="size-6" strokeWidth={2.5} /> {t("yourGift")}
             </button>
           </motion.div>
@@ -68,7 +83,7 @@ export function DrawShow({
 
   return (
     <motion.div
-      className="paper fixed inset-0 z-[66] flex flex-col items-center justify-center overflow-hidden px-6 text-center"
+      className="paper fixed inset-0 z-[66] flex h-dvh flex-col items-center justify-center overflow-hidden px-6 py-6 text-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       role="dialog"
@@ -83,7 +98,7 @@ export function DrawShow({
       <AnimatePresence mode="wait">
         {stage !== "match" ? (
           <motion.div key="gift" exit={{ opacity: 0, scale: 1.2, transition: { duration: 0.2 } }} className="flex flex-col items-center">
-            <Sticker tilt={-6} className="mb-6 text-xl">
+            <Sticker tilt={-6} className="mb-4 text-xl sm:mb-6">
               {t("forYou")}
             </Sticker>
             <motion.button
@@ -108,9 +123,9 @@ export function DrawShow({
               key={`g${taps}`}
               className="rounded-full focus-visible:ring-4 focus-visible:ring-sun"
             >
-              <GiftBox size={220} open={stage === "opening"} />
+              <GiftBox size={190} open={stage === "opening"} />
             </motion.button>
-            <p className="mt-6 font-display text-3xl font-bold">{stage === "opening" ? t("opening") : taps === 0 ? t("tap") : t("tapMore")}</p>
+            <p className="mt-4 font-display text-3xl font-bold sm:mt-6">{stage === "opening" ? t("opening") : taps === 0 ? t("tap") : t("tapMore")}</p>
           </motion.div>
         ) : (
           <motion.div
@@ -124,11 +139,11 @@ export function DrawShow({
               <>
                 <p className="font-hand text-3xl">{t("for")}</p>
                 <div className="relative mt-4">
-                  <Avatar id={match.avatar} size={180} bob />
+                  <Avatar id={match.avatar} size={150} bob />
                   <Doodle kind="star" color="#ffd43b" className="absolute -top-5 -right-7 size-14 rotate-12" />
                 </div>
                 <div className="relative mt-4 max-w-full">
-                  <p className="font-display text-6xl font-bold break-words">{match.name}</p>
+                  <p className="font-display text-5xl font-bold break-words sm:text-6xl">{match.name}</p>
                   <Doodle kind="underline" color="#ff962e" className="absolute -bottom-2 left-0 h-3 w-full" />
                 </div>
                 <p className="mt-5 font-semibold text-ink-soft">{t("secretNote")}</p>

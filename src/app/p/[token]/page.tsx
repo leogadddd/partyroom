@@ -13,7 +13,7 @@ import { DrawShow } from "@/components/santa/DrawShow";
 import { TutorialButton } from "@/components/Tutorial";
 import { ToolPanel } from "@/components/tools/ToolPanel";
 import { isToolId } from "@/lib/tools";
-import { Details, Reveal, useLocalFlag } from "@/components/santa/Reveal";
+import { Details, rememberFlag, Reveal, useLocalFlag } from "@/components/santa/Reveal";
 import { MatchWishlist, WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { SoundToggle } from "@/components/SoundToggle";
@@ -39,6 +39,7 @@ function PlayerPage() {
   const [ptab, setPtab] = useState<"match" | "theirs" | "mine">("match");
   const router = useRouter();
   const [opened, setOpened] = useLocalFlag(`partyroom:unwrapped:${token}`);
+  const [sawHat] = useLocalFlag(`partyroom:hat:${token}`);
 
   const load = useCallback(async () => {
     const res = await api<PlayerView>(`/api/p/${token}`);
@@ -166,7 +167,16 @@ function PlayerPage() {
   return (
     <Phone size="md" fit className="pr-enter">
       <ReactionFloats floats={reactions.floats} />
-      {showing && <DrawShow players={players} match={view.match} skipHat={skipHat} onClose={() => setOpened(true)} />}
+      {showing && (
+        <DrawShow
+          players={players}
+          match={view.match}
+          skipHat={skipHat || sawHat}
+          onHatDone={() => rememberFlag(`partyroom:hat:${token}`)}
+          onRevealed={() => rememberFlag(`partyroom:unwrapped:${token}`)}
+          onClose={() => setOpened(true)}
+        />
+      )}
       <TopBar
         title={room.eventName}
         toggles={false}
