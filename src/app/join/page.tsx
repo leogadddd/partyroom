@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import { Spinner } from "@/components/PartyLoader";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { FloatingDoodles, Phone, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { play } from "@/lib/client/sound";
 import { getSeats, saveSeat, seatHref, type Seat } from "@/lib/client/seats";
 import { normalizeCode } from "@/lib/codes";
 import type { PublicRoom } from "@/lib/types";
@@ -31,6 +32,10 @@ function JoinFlow() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState<Seat | null>(null);
+  // Locked rooms: the code step turns into a password step before name and avatar.
+  const [needPw, setNeedPw] = useState(false);
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const autoChecked = useRef(false);
 
   const errText = (code: string) => (te.has(code) ? te(code) : te("generic"));
@@ -50,6 +55,22 @@ function JoinFlow() {
     setCode(res.data.code);
     setRoom(res.data);
     setExisting(getSeats().find((s) => s.kind === "player" && s.code === res.data.code) ?? null);
+    if (res.data.locked) setNeedPw(true);
+    else setStep(1);
+  }
+
+  async function unlock() {
+    if (!room) return;
+    setBusy(true);
+    setError(null);
+    const res = await api(`/api/rooms/${encodeURIComponent(room.code)}/unlock`, { method: "POST", body: { password } });
+    setBusy(false);
+    if (!res.ok) {
+      play("wiggle");
+      return setError(res.error);
+    }
+    play("unwrap");
+    setNeedPw(false);
     setStep(1);
   }
 
@@ -66,11 +87,16 @@ function JoinFlow() {
     if (!room || !avatar) return;
     setBusy(true);
     setError(null);
-    const res = await api<{ playerToken: string }>(`/api/rooms/${encodeURIComponent(room.code)}/join`, { method: "POST", body: { name, avatar } });
+    const res = await api<{ playerToken: string }>(`/api/rooms/${encodeURIComponent(room.code)}/join`, { method: "POST", body: { name, avatar, password: room.locked ? password : undefined } });
     if (!res.ok) {
       setBusy(false);
       if (res.error === "room_ended") return setEnded(true);
       if (res.error.startsWith("name_")) setStep(1);
+      // Host changed the password while they were picking a look.
+      if (res.error === "wrong_password") {
+        setNeedPw(true);
+        setStep(0);
+      }
       return setError(res.error);
     }
     saveSeat({ kind: "player", token: res.data.playerToken, code: room.code, eventName: room.eventName, name: name.trim(), avatar, expiresAt: room.expiresAt });
@@ -85,7 +111,7 @@ function JoinFlow() {
     <Phone className="relative">
       <FloatingDoodles />
       <TopBar back={step === 0 ? "/" : undefined} title={room?.eventName ?? t("title")} />
-      <div className="md:mt-6 md:rounded-[28px] md:border-[3px] md:border-ink md:bg-white md:p-8 md:shadow-pop-lg">
+      <div className="md:mt-6 md:rounded-[28px] md:border-[3px] md:border-edge md:bg-white md:p-8 md:shadow-pop-lg">
         <ol className="mb-6 flex gap-2">
           {steps.map((s, i) => (
             <li key={s} className="flex-1">
@@ -93,7 +119,7 @@ function JoinFlow() {
                 type="button"
                 disabled={i >= step || busy}
                 onClick={() => setStep(i)}
-                className={`block h-3 w-full rounded-full border-2 border-ink ${i <= step ? "bg-orange" : "bg-white"}`}
+                className={`block h-3 w-full rounded-full border-2 border-edge ${i <= step ? "bg-orange" : "bg-white"}`}
                 aria-label={s}
               />
               <p className={`mt-1 text-xs font-bold ${i === step ? "text-ink" : "text-ink-soft"}`}>{s}</p>
@@ -113,7 +139,68 @@ function JoinFlow() {
 
         <AnimatePresence mode="wait">
           <motion.div key={step} initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -30, opacity: 0 }} transition={{ duration: 0.18 }}>
-            {step === 0 && (
+            {step === 0 && needPw && room && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (password.trim() && !busy) unlock();
+                }}
+              >
+                <motion.div
+                  key={error ?? "lock"}
+                  animate={error ? { x: [0, -10, 10, -6, 6, 0] } : { rotate: [0, -8, 8, 0] }}
+                  transition={error ? { duration: 0.4 } : { duration: 1.2, repeat: Infinity, repeatDelay: 1.5 }}
+                  className="mb-4 flex size-16 items-center justify-center rounded-2xl border-[3px] border-edge bg-butter shadow-pop-sm"
+                >
+                  <LockKeyhole className="size-8" strokeWidth={2.5} />
+                </motion.div>
+                <h2 className="mb-1 font-display text-3xl font-bold">{t("passwordTitle")}</h2>
+                <p className="mb-5 font-semibold text-ink-soft">{t("passwordHint")}</p>
+                <div className="relative">
+                  <input
+                    className={`input h-16 pr-14 text-xl ${error ? "ring-4 ring-cherry/50" : ""}`}
+                    type={showPw ? "text" : "password"}
+                    placeholder={t("passwordPlaceholder")}
+                    value={password}
+                    maxLength={32}
+                    autoFocus
+                    autoComplete="off"
+                    aria-label={t("passwordTitle")}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-cream-deep"
+                    onClick={() => setShowPw(!showPw)}
+                    aria-label={showPw ? t("hide") : t("show")}
+                    aria-pressed={showPw}
+                  >
+                    {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  </button>
+                </div>
+                {error && <p className="mt-2 font-bold text-cherry">{errText(error)}</p>}
+                <button className="btn btn-primary mt-5 w-full" disabled={!password.trim() || busy}>
+                  {busy ? t("unlocking") : t("unlock")} {busy ? <Spinner /> : <ArrowRight className="size-5" strokeWidth={3} />}
+                </button>
+                <button
+                  type="button"
+                  className="mt-3 w-full text-sm font-bold text-ink-soft underline"
+                  onClick={() => {
+                    setNeedPw(false);
+                    setRoom(null);
+                    setPassword("");
+                    setError(null);
+                  }}
+                >
+                  {t("differentCode")}
+                </button>
+              </form>
+            )}
+
+            {step === 0 && !needPw && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

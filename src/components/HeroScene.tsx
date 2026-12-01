@@ -49,7 +49,7 @@ export function HeroScene() {
       <Doodle kind="burst" color="#ff962e" className="pr-float absolute right-0 bottom-16 size-9" />
 
       {/* the phone */}
-      <div className="relative rotate-[2deg] rounded-[40px] border-[4px] border-ink bg-ink p-2 shadow-pop-lg dark:bg-[#0a0a0a]">
+      <div className="relative rotate-[2deg] rounded-[40px] border-[4px] border-edge bg-ink p-2 shadow-pop-lg dark:bg-[#0a0a0a]">
         <div className="paper overflow-hidden rounded-[32px] px-4 pt-5 pb-6">
           <div className="mx-auto mb-4 h-1.5 w-16 rounded-full bg-ink/20" />
           <div className="flex items-center justify-between">
@@ -116,7 +116,7 @@ function FakeQr() {
     return (x * 7 + y * 11 + x * y) % 5 < 2;
   });
   return (
-    <div className="grid size-16 shrink-0 grid-cols-9 gap-px rounded-xl border-[3px] border-ink bg-white p-1" aria-hidden>
+    <div className="grid size-16 shrink-0 grid-cols-9 gap-px rounded-xl border-[3px] border-edge bg-white p-1" aria-hidden>
       {cells.map((on, i) => (
         <span key={i} className={on ? "rounded-[1px] bg-ink" : ""} />
       ))}

@@ -13,6 +13,8 @@ const SCREENS: { group: string; items: [string, string, string][] }[] = [
       ["Create room", "/create", "Pick game, name, save-your-host-link prompt"],
       ["Join flow", "/join", "Code → name (try “Ben”) → avatar"],
       ["Room ended", "/ended", "Expired link page"],
+      ["Room ready", "/mockups/ready", "After creating: controls QR, start TV mode"],
+      ["Avatar looks", "/mockups/avatars", "Five colour/finish variations to pick from"],
     ],
   },
   {
@@ -28,6 +30,7 @@ const SCREENS: { group: string; items: [string, string, string][] }[] = [
     group: "Secret Santa · player",
     items: [
       ["Just joined", "/mockups/player?stage=lobby&new=1", "Private-link warning, live lobby, wishlist"],
+      ["Draw show", "/mockups/draw", "Full-screen draw every player sees: hat, gift, match"],
       ["Reveal", "/mockups/player?stage=drawn", "Tap the gift, hide toggle, match wishlist"],
       ["Match has no wishlist", "/mockups/player?stage=empty", "Empty-state for the Santa"],
       ["Wishlist locked", "/mockups/player?stage=locked", "After the due date"],

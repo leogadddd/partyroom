@@ -5,6 +5,8 @@
   --color-cream-deep: #fbe9d3;
   --color-ink: #231b16;
   --color-ink-soft: #6b5d53;
+  /* Borders and pop shadows. Same as ink in light mode, a soft grey in dark. */
+  --color-edge: #231b16;
   --color-pink: #fbc9d6;
   --color-lilac: #dccbfb;
   --color-sky: #c3e3fb;
@@ -24,15 +26,15 @@
 
   --color-white: #ffffff;
 
-  --shadow-pop-sm: 2px 2px 0 0 var(--color-ink);
-  --shadow-pop: 4px 4px 0 0 var(--color-ink);
-  --shadow-pop-lg: 6px 6px 0 0 var(--color-ink);
+  --shadow-pop-sm: 2px 2px 0 0 var(--color-edge);
+  --shadow-pop: 4px 4px 0 0 var(--color-edge);
+  --shadow-pop-lg: 6px 6px 0 0 var(--color-edge);
 }
 
 /* ---------- dark mode ----------
    "white" is the card surface and "ink" is text, outlines and shadows, so
    flipping these tokens flips every component. Charcoal greys, and the pastels turn into bright pop colours with dark text.
-   Follows the system unless the visitor picked a theme (html[data-theme]). */
+   Light by default; dark only when the visitor picks it (html[data-theme]). */
 :root {
   color-scheme: light;
   --paper-dot: rgba(35, 27, 22, 0.05);
@@ -46,6 +48,7 @@
   --color-white: #242424;
   --color-ink: #ececec;
   --color-ink-soft: #a1a1a1;
+  --color-edge: #c9c1b6;
   --color-pink: #ff6fa8;
   --color-lilac: #a98bff;
   --color-sky: #4cc3ff;
@@ -75,13 +78,13 @@
 
 @layer components {
   .card {
-    @apply rounded-[22px] border-[3px] border-ink bg-white shadow-pop;
+    @apply rounded-[22px] border-[3px] border-edge bg-white shadow-pop;
   }
   .tile {
-    @apply rounded-[22px] border-[3px] border-ink shadow-pop;
+    @apply rounded-[22px] border-[3px] border-edge shadow-pop;
   }
   .btn {
-    @apply inline-flex h-14 select-none items-center justify-center gap-2 rounded-2xl border-[3px] border-ink bg-white px-5 font-display text-lg font-semibold shadow-pop transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-pop;
+    @apply inline-flex h-14 select-none items-center justify-center gap-2 rounded-2xl border-[3px] border-edge bg-white px-5 font-display text-lg font-semibold shadow-pop transition-[transform,box-shadow] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-pop;
   }
   .btn-primary {
     @apply bg-orange text-white;
@@ -93,19 +96,19 @@
     @apply h-11 rounded-xl px-3.5 text-base shadow-pop-sm active:translate-x-[2px] active:translate-y-[2px];
   }
   .icon-btn {
-    @apply inline-flex size-12 shrink-0 items-center justify-center rounded-2xl border-[3px] border-ink bg-white shadow-pop-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+    @apply inline-flex size-12 shrink-0 items-center justify-center rounded-2xl border-[3px] border-edge bg-white shadow-pop-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
   }
   .input {
-    @apply h-14 w-full rounded-2xl border-[3px] border-ink bg-white px-4 text-lg font-semibold shadow-pop-sm outline-none placeholder:font-medium placeholder:text-ink-soft/60 focus:ring-4 focus:ring-sun/70;
+    @apply h-14 w-full rounded-2xl border-[3px] border-edge bg-white px-4 text-lg font-semibold shadow-pop-sm outline-none placeholder:font-medium placeholder:text-ink-soft/60 focus:ring-4 focus:ring-sun/70;
   }
   .label {
     @apply mb-1.5 block font-display text-sm font-semibold tracking-wide text-ink-soft uppercase;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 py-1 text-sm font-bold;
+    @apply inline-flex items-center gap-1.5 rounded-full border-2 border-edge bg-white px-3 py-1 text-sm font-bold;
   }
   .sticker {
-    @apply inline-block rounded-lg border-2 border-ink bg-sun px-2.5 py-0.5 font-hand text-lg leading-tight shadow-pop-sm;
+    @apply inline-block rounded-lg border-2 border-edge bg-sun px-2.5 py-0.5 font-hand text-lg leading-tight shadow-pop-sm;
   }
 }
 
@@ -214,6 +217,51 @@
   animation: pr-blink var(--blink, 5s) infinite;
   animation-delay: var(--blink-delay, 0s);
 }
+/* Alive: a slow breathe and the odd sideways glance, on top of blinking. */
+@keyframes pr-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.015, 1.035);
+  }
+}
+@keyframes pr-glance {
+  0%,
+  40%,
+  62%,
+  100% {
+    transform: translateX(0);
+  }
+  44%,
+  58% {
+    transform: translateX(2.2px);
+  }
+  78%,
+  86% {
+    transform: translateX(-2px);
+  }
+}
+.pr-alive .pr-breathe {
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+  animation: pr-breathe var(--breathe, 3.4s) ease-in-out infinite;
+  animation-delay: var(--blink-delay, 0s);
+}
+.pr-alive .pr-look {
+  animation: pr-glance var(--look, 9s) ease-in-out infinite;
+  animation-delay: var(--look-delay, 0s);
+}
+.pr-eye-happy {
+  display: none;
+}
+.pr-happy .pr-eye-happy {
+  display: inline;
+}
+.pr-happy .pr-look {
+  display: none;
+}
 .pr-bob {
   animation: pr-bob 3.2s ease-in-out infinite;
   animation-delay: var(--bob-delay, 0s);
@@ -238,11 +286,11 @@
   .btn:not(:disabled):hover,
   .icon-btn:hover {
     transform: translate(-1px, -2px);
-    box-shadow: 5px 6px 0 0 var(--color-ink);
+    box-shadow: 5px 6px 0 0 var(--color-edge);
   }
   .btn-sm:not(:disabled):hover,
   .icon-btn:hover {
-    box-shadow: 3px 4px 0 0 var(--color-ink);
+    box-shadow: 3px 4px 0 0 var(--color-edge);
   }
   .btn:not(:disabled):active,
   .icon-btn:active {
@@ -256,7 +304,7 @@
   }
   .lift:hover {
     transform: translate(-2px, -4px) rotate(-0.6deg);
-    box-shadow: 7px 9px 0 0 var(--color-ink);
+    box-shadow: 7px 9px 0 0 var(--color-edge);
   }
 }
 
@@ -318,4 +366,33 @@ html.pr-theme-switch::view-transition-old(root) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
+}
+
+/* ---------- TV: moving background ---------- */
+@keyframes pr-blob {
+  from {
+    transform: translate(var(--x0, 0), var(--y0, 0)) scale(1);
+  }
+  to {
+    transform: translate(var(--x1, 0), var(--y1, 0)) scale(1.3);
+  }
+}
+.pr-blob {
+  width: 48vmax;
+  height: 48vmax;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.6;
+  animation: pr-blob var(--d, 20s) ease-in-out infinite alternate;
+}
+:root[data-theme="dark"] .pr-blob {
+  opacity: 0.28;
+}
+.pr-sunburst {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 150, 46, 0.09) 0deg 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(circle, #000 15%, transparent 60%);
+  animation: pr-spin-slow 140s linear infinite;
+}
+:root[data-theme="dark"] .pr-sunburst {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.04) 0deg 9deg, transparent 9deg 18deg);
 }

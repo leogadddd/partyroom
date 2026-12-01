@@ -7,6 +7,8 @@ export type RoomSettings = {
   wishlistDue?: string | null;
   exchangeDate?: string | null;
   note?: string | null;
+  /** Optional join password. Host-only: never sent to players or the TV. */
+  password?: string | null;
 };
 
 export type PublicRoom = {
@@ -16,6 +18,8 @@ export type PublicRoom = {
   eventName: string;
   status: "lobby" | "drawn";
   joinable: boolean;
+  /** Joining by code needs the room password. */
+  locked: boolean;
   playerCount: number;
   createdAt: string;
   expiresAt: string;
@@ -47,6 +51,9 @@ export type HostPlayer = PublicPlayer & { linkSent: boolean; linkToken: string |
 
 /** A can't-draw rule: a can't draw b (and b can't draw a when both). */
 export type HostRule = { a: string; b: string; both: boolean };
+
+/** What the TV screen gets: public room info only, never player links or tokens. */
+export type TvView = { room: PublicRoom; players: PublicPlayer[]; details: PublicSettings };
 
 export type HostView = { room: PublicRoom & { settings: RoomSettings }; players: HostPlayer[]; rules: HostRule[] };
 

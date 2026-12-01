@@ -109,7 +109,7 @@ function HostDashboard() {
             <Sticker className="absolute -top-3 -left-2" tilt={-6}>
               join here!
             </Sticker>
-            <div className="shrink-0 rounded-2xl border-[3px] border-ink qr-paper p-2">
+            <div className="shrink-0 rounded-2xl border-[3px] border-edge qr-paper p-2">
               <QRCodeSVG value={JOIN_URL} size={104} fgColor="#231b16" />
             </div>
             <div className="min-w-0">
@@ -135,7 +135,7 @@ function HostDashboard() {
           <p className="font-display text-3xl font-bold">
             {complete} of {players.length} <span className="text-xl font-semibold">complete</span>
           </p>
-          <div className="mt-2 h-4 overflow-hidden rounded-full border-[3px] border-ink bg-white">
+          <div className="mt-2 h-4 overflow-hidden rounded-full border-[3px] border-edge bg-white">
             <motion.div className="h-full bg-orange" animate={{ width: `${(complete / players.length) * 100}%` }} />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -174,7 +174,7 @@ function HostDashboard() {
         ))}
       </section>
       {settings.note && (
-        <p className="mt-3 rounded-2xl border-2 border-dashed border-ink/40 px-3 py-2 font-hand text-xl">&ldquo;{settings.note}&rdquo;</p>
+        <p className="mt-3 rounded-2xl border-2 border-dashed border-edge/40 px-3 py-2 font-hand text-xl">&ldquo;{settings.note}&rdquo;</p>
       )}
 
       {/* players */}
@@ -204,8 +204,8 @@ function HostDashboard() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
-                    {p.isHost && <span className="rounded-md border-2 border-ink bg-sun px-1.5">host</span>}
-                    <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? "added by you" : "joined"}</span>
+                    {p.isHost && <span className="rounded-md border-2 border-edge bg-sun px-1.5">host</span>}
+                    <span className={`rounded-md border-2 border-edge px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? "added by you" : "joined"}</span>
                     <ProgressDots value={p.wishlist} />
                   </div>
                 </div>
@@ -215,7 +215,7 @@ function HostDashboard() {
               </div>
 
               {p.isManual && (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t-2 border-dashed border-ink/25 pt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t-2 border-dashed border-edge/25 pt-3">
                   <button
                     className="btn btn-sm btn-primary px-3"
                     onClick={() => {
@@ -264,7 +264,7 @@ function HostDashboard() {
       {rules.length === 0 && <p className="font-semibold text-ink-soft">No rules. Anyone can draw anyone.</p>}
       <ul className="space-y-2">
         {rules.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-white p-2.5 pl-3 shadow-pop-sm">
+          <li key={r.id} className="flex items-center gap-3 rounded-2xl border-[3px] border-edge bg-white p-2.5 pl-3 shadow-pop-sm">
             <span className="font-bold">{name(r.a)}</span>
             {r.both ? <ArrowLeftRight className="size-5 text-cherry" strokeWidth={3} /> : <ArrowRight className="size-5 text-cherry" strokeWidth={3} />}
             <span className="font-bold">{name(r.b)}</span>
@@ -280,7 +280,7 @@ function HostDashboard() {
 
       {/* problems */}
       {stage === "lobby" && problems.length > 0 && (
-        <div className="mt-4 rounded-2xl border-[3px] border-ink bg-cherry p-3 font-bold text-white shadow-pop-sm">
+        <div className="mt-4 rounded-2xl border-[3px] border-edge bg-cherry p-3 font-bold text-white shadow-pop-sm">
           {problems.map((m) => (
             <p key={m}>{m}</p>
           ))}
@@ -289,7 +289,7 @@ function HostDashboard() {
 
       {/* draw button */}
       {stage === "lobby" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-cream/95 p-4 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-cream/95 p-4 backdrop-blur">
           <div className="mx-auto flex max-w-md items-center gap-3 md:max-w-3xl">
             <p className="hidden flex-1 font-semibold sm:block">
               {problems.length ? "Fix the rules above to draw." : `${players.length} players ready. Joining closes when you draw.`}
@@ -365,7 +365,7 @@ function HostDashboard() {
           <div className="text-center">
             <Avatar id={sheet.qr.avatar} size={72} className="mx-auto" />
             <p className="mt-2 font-display text-2xl font-bold">{sheet.qr.name}</p>
-            <div className="mx-auto mt-4 w-fit rounded-3xl border-[3px] border-ink qr-paper p-4 shadow-pop">
+            <div className="mx-auto mt-4 w-fit rounded-3xl border-[3px] border-edge qr-paper p-4 shadow-pop">
               <QRCodeSVG value={playerLink(sheet.qr.id)} size={240} fgColor="#231b16" />
             </div>
             <p className="mt-4 font-hand text-xl">this link is just for {sheet.qr.name}. keep it secret!</p>
@@ -396,7 +396,7 @@ function HostDashboard() {
                 </button>
               </>
             ) : (
-              <p className="rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold">
+              <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold">
                 The draw is final, so players can&apos;t be renamed or removed. Need changes? Copy settings to a new room.
               </p>
             )}
@@ -411,7 +411,7 @@ function Countdown({ icon, label, iso }: { icon: React.ReactNode; label: string;
   if (!iso) return null;
   const d = daysUntil(iso);
   return (
-    <div className="rounded-xl border-2 border-ink bg-white p-2">
+    <div className="rounded-xl border-2 border-edge bg-white p-2">
       <p className="flex items-center gap-1 text-xs font-bold text-ink-soft">
         {icon} {label}
       </p>
@@ -551,7 +551,7 @@ function RuleSheet({ open, onClose, players, onAdd }: { open: boolean; onClose: 
       <Picker players={players} value={a} onPick={setA} />
       <p className="label mt-2">…can&apos;t draw</p>
       <Picker players={players} value={b} onPick={setB} exclude={a} />
-      <div className="mt-3 flex items-center justify-between rounded-2xl border-[3px] border-ink bg-white p-3">
+      <div className="mt-3 flex items-center justify-between rounded-2xl border-[3px] border-edge bg-white p-3">
         <div>
           <p className="font-bold">Both ways</p>
           <p className="text-sm font-semibold text-ink-soft">Couples, siblings, last year&apos;s match</p>
@@ -583,7 +583,7 @@ function TvMode({ players, stage, complete, onExit }: { players: Player[]; stage
         <section className="card flex flex-col items-center justify-center bg-sky p-8 lg:p-10">
           {stage === "lobby" ? (
             <>
-              <div className="rounded-3xl border-[4px] border-ink qr-paper p-5">
+              <div className="rounded-3xl border-[4px] border-edge qr-paper p-5">
                 <QRCodeSVG value={JOIN_URL} size={320} fgColor="#231b16" />
               </div>
               <p className="mt-6 text-2xl font-bold text-ink-soft">Scan, or go to partyroom.app and type</p>

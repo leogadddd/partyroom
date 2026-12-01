@@ -178,7 +178,7 @@ export default function Landing() {
               <li key={s.token} className="card lift flex items-center gap-3 p-2.5">
                 <Link href={seatHref(s)} className="flex min-w-0 flex-1 items-center gap-3">
                   {s.kind === "host" ? (
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sun">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-edge bg-sun">
                       <Crown className="size-5" strokeWidth={2.5} />
                     </span>
                   ) : (
@@ -208,7 +208,7 @@ export default function Landing() {
       )}
 
       {/* avatar parade */}
-      <div className="-rotate-1 overflow-hidden border-y-[3px] border-ink bg-ink py-3" aria-hidden>
+      <div className="-rotate-1 overflow-hidden border-y-[3px] border-edge bg-ink py-3 dark:bg-[#0a0a0a]" aria-hidden>
         {/* Own GPU layer and no blinking inside, so sliding it never repaints. */}
         <div className="pr-marquee flex w-max gap-3 will-change-transform [contain:paint]" style={{ ["--d" as string]: "50s" }}>
           {[...AVATAR_IDS, ...AVATAR_IDS].map((id, i) => (
@@ -227,10 +227,10 @@ export default function Landing() {
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={i * 0.1}>
               <div className="card lift relative h-full p-6">
-                <span className="absolute -top-4 -left-3 flex size-10 items-center justify-center rounded-full border-[3px] border-ink bg-orange font-display text-xl font-bold text-white shadow-pop-sm">
+                <span className="absolute -top-4 -left-3 flex size-10 items-center justify-center rounded-full border-[3px] border-edge bg-orange font-display text-xl font-bold text-white shadow-pop-sm">
                   {i + 1}
                 </span>
-                <span className={`mb-4 flex size-14 items-center justify-center rounded-2xl border-[3px] border-ink ${s.color}`}>
+                <span className={`mb-4 flex size-14 items-center justify-center rounded-2xl border-[3px] border-edge ${s.color}`}>
                   <s.icon className="size-7" strokeWidth={2.5} />
                 </span>
                 <h3 className="font-display text-2xl font-semibold">{s.title}</h3>
@@ -255,7 +255,7 @@ export default function Landing() {
               <p className="mt-2 text-lg font-semibold">{tl("santaBody")}</p>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {santaPoints.map((p) => (
-                  <li key={p.text} className="flex items-start gap-2.5 rounded-2xl border-[3px] border-ink bg-white/80 p-3 font-bold">
+                  <li key={p.text} className="flex items-start gap-2.5 rounded-2xl border-[3px] border-edge bg-white/80 p-3 font-bold">
                     <p.icon className="mt-0.5 size-5 shrink-0 text-cherry" strokeWidth={2.5} />
                     {p.text}
                   </li>
@@ -358,7 +358,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      <footer className="border-t-[3px] border-ink bg-cream-deep">
+      <footer className="border-t-[3px] border-edge bg-cream-deep">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-center md:flex-row md:px-8 md:text-left">
           <p className="font-display text-xl font-bold">
             {tc("brand")}
@@ -395,8 +395,8 @@ function RevealCard() {
           <Avatar id="reindeer" size={120} bob />
           <p className="mt-2 font-display text-3xl font-bold">Sam</p>
           <div className="mt-3 w-full space-y-1.5 text-left text-sm font-bold">
-            <p className="rounded-xl border-2 border-ink bg-butter px-3 py-1.5">🧦 {tl("revealWish1")}</p>
-            <p className="rounded-xl border-2 border-ink bg-mint px-3 py-1.5">📚 {tl("revealWish2")}</p>
+            <p className="rounded-xl border-2 border-edge bg-butter px-3 py-1.5">🧦 {tl("revealWish1")}</p>
+            <p className="rounded-xl border-2 border-edge bg-mint px-3 py-1.5">📚 {tl("revealWish2")}</p>
           </div>
         </div>
       </motion.div>

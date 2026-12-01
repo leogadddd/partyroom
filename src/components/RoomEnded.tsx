@@ -22,7 +22,7 @@ export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
           {kind === "ended" ? (
             <Avatar id="snowman" size={140} bob />
           ) : (
-            <span className="flex size-32 items-center justify-center rounded-[32px] border-[3px] border-ink bg-white">
+            <span className="flex size-32 items-center justify-center rounded-[32px] border-[3px] border-edge bg-white">
               <SearchX className="size-16" strokeWidth={2} />
             </span>
           )}
@@ -47,9 +47,10 @@ export function RoomEnded({ kind = "ended" }: { kind?: "ended" | "missing" }) {
   );
 }
 
-export function Loading() {
+/** Same width as the page it stands in for, so the header doesn't jump when content arrives. */
+export function Loading({ size = "sm" }: { size?: "sm" | "md" | "lg" }) {
   return (
-    <Phone className="flex flex-col">
+    <Phone size={size} className="flex flex-col">
       <TopBar />
       <PartyLoader />
     </Phone>

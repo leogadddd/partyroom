@@ -22,6 +22,8 @@
     "keepPrivate": "This link is you. Keep it private.",
     "darkMode": "Switch to dark mode",
     "lightMode": "Switch to light mode",
+    "soundOn": "Turn sound on",
+    "soundOff": "Mute sound",
     "loadingLines": {
       "0": "Blowing up balloons…",
       "1": "Finding everyone a seat…",
@@ -170,14 +172,22 @@
     "joining": "Joining…",
     "roomSticker": "room {code}",
     "welcomeBack": "You're already in {event} as {name}.",
-    "continue": "Continue as {name}"
+    "continue": "Continue as {name}",
+    "passwordTitle": "What's the password?",
+    "passwordHint": "This room is locked. The host knows the word.",
+    "passwordPlaceholder": "Password",
+    "unlock": "Unlock",
+    "unlocking": "Checking…",
+    "show": "Show password",
+    "hide": "Hide password",
+    "differentCode": "Use a different code"
   },
   "lobby": {
     "welcomeTitle": "You're in, {name}!",
     "welcomeBody": "This page is your private link. Bookmark it, or copy it to open on another device. Anyone with it can play as you.",
     "shhh": "shhh!",
     "waitingTitle": "Waiting for the draw",
-    "waitingBody": "The host is gathering everyone. You'll find out who you're shopping for right here.",
+    "waitingBody": "Hang tight. When the host draws, it happens right here on your screen.",
     "whosHere": "Who's here",
     "changeLook": "Change your look",
     "tapToChange": "Tap your avatar to change it"
@@ -289,7 +299,14 @@
     "printBudget": "{amount} max",
     "printExchange": "Exchange {date}",
     "printMissing": "That person isn't in this room anymore.",
-    "copyLink": "Copy their link"
+    "copyLink": "Copy their link",
+    "password": "Room password",
+    "passwordHint": "Optional. Guests joining by code or QR must type it. People you add yourself don't need it.",
+    "passwordPlaceholder": "No password",
+    "tilePassword": "Password",
+    "tileOpen": "Open to anyone with the code",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "draw": {
     "button": "Draw names",
@@ -309,7 +326,8 @@
     "doneSticker": "shhh! even you don't know",
     "back": "Back to dashboard",
     "drawnBody": "Joining is closed. Nobody, not even you, can see who drew whom.",
-    "finalNote": "The draw is final, so players can't be renamed or removed."
+    "finalNote": "The draw is final, so players can't be renamed or removed.",
+    "openMine": "Open my gift"
   },
   "reveal": {
     "secret": "it's a secret",
@@ -356,7 +374,8 @@
     "empty": "{name} hasn't added a wishlist yet",
     "emptyHidden": "They haven't added a wishlist yet",
     "emptyDue": "Wishlists are due {date}. Check back soon!",
-    "emptyNoDue": "Check back soon!"
+    "emptyNoDue": "Check back soon!",
+    "hintAfter": "Your Secret Santa can see these right away. Links and notes are optional."
   },
   "dashboard": {
     "title": "Wishlists",
@@ -409,7 +428,10 @@
     "wish_title_required": "Each wish needs a name before a link or note.",
     "wish_title_too_long": "Wishes can be up to 60 characters.",
     "wish_note_too_long": "Notes can be up to 140 characters.",
-    "wishlist_locked": "Wishlists are locked now. Your Santa is already shopping!"
+    "wishlist_locked": "Wishlists are locked now. Your Santa is already shopping!",
+    "wrong_password": "That's not the password. Ask the host!",
+    "password_too_long": "Keep the password to 32 characters or fewer.",
+    "bad_password": "That password won't work."
   },
   "avatars": {
     "bear": "Bear",
@@ -436,5 +458,58 @@
     "monkey": "Monkey",
     "hamster": "Hamster",
     "polarbear": "Polar bear"
+  },
+  "show": {
+    "drawn": "Names are drawn!",
+    "yourGift": "Open your gift",
+    "forYou": "this one's yours",
+    "tap": "Tap the gift!",
+    "tapMore": "Keep tapping…",
+    "tapAria": "Unwrap your gift",
+    "opening": "Here we go…",
+    "for": "you're the Secret Santa for…",
+    "secretNote": "Keep it secret! Don't let anyone peek at your screen.",
+    "noMatch": "You're not part of this draw.",
+    "continue": "See their wishlist"
+  },
+  "tv": {
+    "start": "Start the show",
+    "startHint": "Click once to turn on sound and go full screen",
+    "secret": "secret santa",
+    "joinTitle": "join the party!",
+    "scan": "Scan with your camera, or go to {site} and type",
+    "here": "{count, plural, one {# here} other {# here}} and counting…",
+    "empty": "Waiting for the first guest…",
+    "joined": "{name} joined!",
+    "reactHint": "React from your phone",
+    "drawnTitle": "Names are drawn!",
+    "drawnBody": "Check your phone to see who you got",
+    "close": "Close",
+    "fullscreen": "Full screen",
+    "exit": "Close TV",
+    "opened": "TV opened in a new window. Drag it to the big screen.",
+    "openedScreen": "TV opened on your other screen.",
+    "blocked": "Pop-up blocked. Allow pop-ups for this site, or opening it here instead.",
+    "locked": "Ask the host for the password"
+  },
+  "ready": {
+    "sticker": "let's party!",
+    "title": "Your room is ready!",
+    "intro": "Two quick things: keep your controls, then put the room up on the big screen.",
+    "controlsTitle": "Your host controls",
+    "scanTitle": "Scan with your phone",
+    "scanBody": "Run the party from your pocket: add people, set the budget, draw names. Opening it also saves it on that phone.",
+    "phoneBody": "This link is how you get back to your controls. Bookmark it or send it to yourself.",
+    "caution": "Only for you. Anyone with this link can run your room, and we can't send you a new one.",
+    "copy": "Copy link",
+    "send": "Send to myself",
+    "backup": "Back it up somewhere: it's the only way back in.",
+    "tvTitle": "Start TV mode",
+    "tvBody": "Use this screen as the TV: guests scan to join and see the draw live.",
+    "controlsHere": "Open controls on this screen",
+    "openControls": "Open my controls",
+    "tvHere": "Use this screen as the TV",
+    "tvLater": "You can open TV mode anytime from your controls.",
+    "shareTitle": "My Partyroom host link"
   }
 }

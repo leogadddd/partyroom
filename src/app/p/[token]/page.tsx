@@ -8,18 +8,23 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { AvatarPicker } from "@/components/AvatarPicker";
 import { GiftBox } from "@/components/GiftBox";
-import { Details, Reveal } from "@/components/santa/Reveal";
+import { ReactionBar, ReactionFloats, useReactionFloats } from "@/components/Reactions";
+import { DrawShow } from "@/components/santa/DrawShow";
+import { Details, Reveal, useLocalFlag } from "@/components/santa/Reveal";
 import { WishlistEditor } from "@/components/santa/Wishlist";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { CopyButton, Doodle, Phone, Sheet, Sticker, TopBar } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useRoomLive } from "@/lib/client/live";
+import { useJoinSound } from "@/lib/client/sound";
 import { forgetSeat, saveSeat } from "@/lib/client/seats";
 import type { PlayerView } from "@/lib/types";
 
 function PlayerPage() {
   const { token } = useParams<{ token: string }>();
-  const isNew = useSearchParams().get("new") === "1";
+  const search = useSearchParams();
+  const isNew = search.get("new") === "1";
+  const skipHat = search.get("gift") === "1";
   const t = useTranslations("lobby");
   const tc = useTranslations("common");
   const te = useTranslations("errors");
@@ -27,6 +32,7 @@ function PlayerPage() {
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lookOpen, setLookOpen] = useState(false);
+  const [opened, setOpened] = useLocalFlag(`partyroom:unwrapped:${token}`);
 
   const load = useCallback(async () => {
     const res = await api<PlayerView>(`/api/p/${token}`);
@@ -45,36 +51,42 @@ function PlayerPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
-  useRoomLive(view?.room.id, load);
+  const reactions = useReactionFloats(view?.players ?? []);
+  const sendReaction = useRoomLive(view?.room.id, load, reactions.receive);
+  useJoinSound(view?.room.status === "lobby" ? view.players.length : undefined);
 
   if (error === "room_ended") return <RoomEnded />;
   if (error === "player_not_found" || error === "not_found") return <RoomEnded kind="missing" />;
   if (!view) {
     if (error)
       return (
-        <Phone>
+        <Phone size="md">
           <TopBar />
-          <p className="mt-10 rounded-2xl border-[3px] border-ink bg-cherry p-4 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>
+          <p className="mt-10 rounded-2xl border-[3px] border-edge bg-cherry p-4 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>
           <button className="btn mt-4 w-full" onClick={load}>
             {tc("tryAgain")}
           </button>
         </Phone>
       );
-    return <Loading />;
+    return <Loading size="md" />;
   }
 
   const { me, room, players } = view;
   const link = `${window.location.origin}/p/${token}`;
   const drawn = room.status === "drawn";
+  // Every phone gets the full-screen draw the first time it sees the names drawn.
+  const showing = drawn && !opened;
 
   return (
-    <Phone size="md" className="pr-enter">
+    <Phone size="md" className="pr-enter pb-44">
+      <ReactionFloats floats={reactions.floats} />
+      {showing && <DrawShow players={players} match={view.match} skipHat={skipHat} onClose={() => setOpened(true)} />}
       <TopBar
         title={room.eventName}
         right={
           <button onClick={() => setLookOpen(true)} aria-label={t("changeLook")} className="relative">
             <Avatar id={me.avatar} size={44} />
-            <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-ink bg-white">
+            <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-edge bg-white">
               <Pencil className="size-2.5" strokeWidth={3} />
             </span>
           </button>
@@ -94,7 +106,7 @@ function PlayerPage() {
           )}
 
           {drawn ? (
-            <Reveal token={token} match={view.match} details={view.details} matchWishlist={view.matchWishlist} />
+            <Reveal token={token} match={view.match} details={view.details} matchWishlist={view.matchWishlist} open={opened} setOpen={setOpened} />
           ) : (
             <>
               <section className="card relative overflow-hidden bg-lilac p-5 text-center">
@@ -110,9 +122,11 @@ function PlayerPage() {
             </>
           )}
 
+          {/* Wishlists come after the draw, once you've opened your gift. */}
+          {drawn && opened && (
           <section className="mt-8">
             <h2 className="font-display text-2xl font-semibold">{tw("mine")}</h2>
-            <p className="mb-3 font-semibold text-ink-soft">{tw("hint")}</p>
+            <p className="mb-3 font-semibold text-ink-soft">{tw("hintAfter")}</p>
             <WishlistEditor
               key={view.wishlistLocked ? "locked" : "open"}
               token={token}
@@ -122,6 +136,7 @@ function PlayerPage() {
               onSaved={(items) => setView((v) => (v ? { ...v, wishlist: items } : v))}
             />
           </section>
+          )}
         </div>
 
         <div>
@@ -153,8 +168,15 @@ function PlayerPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-cream/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-center gap-3 md:max-w-3xl md:px-4">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-edge bg-cream/95 px-4 py-2 backdrop-blur">
+        <ReactionBar
+          className="mx-auto max-w-md md:max-w-3xl md:px-4"
+          onReact={(e) => {
+            reactions.show(e, me);
+            sendReaction({ pid: me.id, e });
+          }}
+        />
+        <div className="mx-auto mt-1 flex max-w-md items-center gap-3 border-t-2 border-dashed border-edge/25 pt-2 md:max-w-3xl md:px-4">
           <ShieldAlert className="size-5 shrink-0 text-cherry" />
           <p className="flex-1 text-sm leading-tight font-bold">{tc("keepPrivate")}</p>
           <CopyButton text={link} label={tc("copyMyLink")} className="btn btn-sm btn-dark" />
@@ -180,7 +202,7 @@ function PlayerPage() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading size="md" />}>
       <PlayerPage />
     </Suspense>
   );

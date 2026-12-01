@@ -25,7 +25,7 @@ export function WishlistView({ items }: { items: WishItem[] }) {
     <ol className="space-y-3">
       {items.map((it, i) => (
         <li key={i} className={`tile flex gap-3 p-3 ${SLOT_BG[i % 3]}`}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-ink bg-white font-display text-lg font-bold">{i + 1}</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-edge bg-white font-display text-lg font-bold">{i + 1}</span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg leading-tight font-semibold break-words">{it.title}</p>
             {it.note && <p className="mt-0.5 text-sm font-semibold break-words text-ink-soft">{it.note}</p>}
@@ -51,7 +51,7 @@ export function MatchWishlist({ name, items, due, hidden }: { name: string; item
   const t = useTranslations("wishlist");
   if (items && items.length) return <WishlistView items={items} />;
   return (
-    <div className="rounded-2xl border-[3px] border-dashed border-ink/50 bg-white/60 p-5 text-center">
+    <div className="rounded-2xl border-[3px] border-dashed border-edge/50 bg-white/60 p-5 text-center">
       <Gift className="mx-auto size-10 text-ink-soft" />
       <p className="mt-2 font-display text-lg font-semibold">{hidden ? t("emptyHidden") : t("empty", { name })}</p>
       <p className="font-semibold text-ink-soft">{due ? t("emptyDue", { date: formatDue(due) }) : t("emptyNoDue")}</p>
@@ -86,7 +86,7 @@ export function WishlistEditor({
   if (locked) {
     return (
       <div>
-        <p className="mb-3 flex items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-bold text-ink-soft">
+        <p className="mb-3 flex items-center gap-2 rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-bold text-ink-soft">
           <Lock className="size-4 shrink-0" /> {t("locked", { date: due ? formatDue(due) : "" })}
         </p>
         {initial.length ? <WishlistView items={initial} /> : <p className="font-semibold text-ink-soft">{t("nothing")}</p>}
@@ -130,7 +130,7 @@ export function WishlistEditor({
         <fieldset key={i} className={`tile p-3 ${SLOT_BG[i]}`}>
           <legend className="sr-only">{t("wish", { n: i + 1 })}</legend>
           <div className="flex items-center gap-2">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-ink bg-white font-display text-lg font-bold">{i + 1}</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[3px] border-edge bg-white font-display text-lg font-bold">{i + 1}</span>
             <input
               className="input h-12 text-base"
               placeholder={t(`placeholder${i + 1}` as "placeholder1")}
@@ -165,7 +165,7 @@ export function WishlistEditor({
           </div>
         </fieldset>
       ))}
-      {error && <p className="rounded-2xl border-[3px] border-ink bg-cherry p-3 text-sm font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
+      {error && <p className="rounded-2xl border-[3px] border-edge bg-cherry p-3 text-sm font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-bold text-ink-soft">
           {t("filled", { count: filled })}

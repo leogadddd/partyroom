@@ -2,18 +2,30 @@
 
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/avatars";
 import { Confetti, Doodle, Sticker } from "@/components/ui";
+import { play } from "@/lib/client/sound";
 
 type Who = { id: string; name: string; avatar: string };
 
 /**
  * Names fly into a top hat, the hat shakes, confetti. Never shows matches.
  * `confirmed` lets the real draw request finish before we celebrate; until then
- * the hat keeps shaking.
+ * the hat keeps shaking. `finale` replaces the default "back" ending, so each
+ * screen can end the show its own way (players go on to open their gift).
  */
-export function DrawAnimation({ players, onDone, confirmed = true }: { players: Who[]; onDone: () => void; confirmed?: boolean }) {
+export function DrawAnimation({
+  players,
+  onDone,
+  confirmed = true,
+  finale,
+}: {
+  players: Who[];
+  onDone?: () => void;
+  confirmed?: boolean;
+  finale?: ReactNode;
+}) {
   const t = useTranslations("draw");
   const [phase, setPhase] = useState<"fly" | "shake" | "done">("fly");
   // Cap the fly-in so big rooms don't take forever.
@@ -24,11 +36,27 @@ export function DrawAnimation({ players, onDone, confirmed = true }: { players: 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase("shake"), flyTime * 1000);
     const t2 = setTimeout(() => setShaken(true), flyTime * 1000 + 1300);
+    // A whoosh as each name drops in (capped so big rooms aren't a wall of noise).
+    const every = Math.max(1, Math.ceil(players.length / 12));
+    const drops = players
+      .map((_, i) => i)
+      .filter((i) => i % every === 0)
+      .map((i) => setTimeout(() => play("whoosh"), (i * step + 0.6) * 1000));
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      drops.forEach(clearTimeout);
     };
-  }, [flyTime]);
+  }, [flyTime, players, step]);
+
+  useEffect(() => {
+    if (phase === "shake") {
+      play("shake");
+      const loop = setInterval(() => play("shake"), 1100);
+      return () => clearInterval(loop);
+    }
+    if (phase === "done") play("tada");
+  }, [phase]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -60,7 +88,7 @@ export function DrawAnimation({ players, onDone, confirmed = true }: { players: 
               transition={{ duration: 1.1, delay: i * step, times: [0, 0.35, 1], ease: "easeIn" }}
             >
               <Avatar id={p.avatar} size={56} alive={false} />
-              <span className="mt-1 rounded-md border-2 border-ink bg-white px-1.5 text-xs font-bold">{p.name}</span>
+              <span className="mt-1 rounded-md border-2 border-edge bg-white px-1.5 text-xs font-bold">{p.name}</span>
             </motion.div>
           );
         })}
@@ -86,6 +114,8 @@ export function DrawAnimation({ players, onDone, confirmed = true }: { players: 
       <div className="mt-6 h-36 px-4 text-center">
         {phase !== "done" ? (
           <p className="font-display text-3xl font-semibold">{phase === "fly" ? t("intoHat") : t("shuffling")}</p>
+        ) : finale ? (
+          finale
         ) : (
           <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
             <h2 className="font-display text-5xl font-bold">{t("done")}</h2>

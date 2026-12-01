@@ -9,11 +9,12 @@ import { GiftBox } from "@/components/GiftBox";
 import { formatDay, formatDue } from "@/components/santa/HostSetup";
 import { MatchWishlist } from "@/components/santa/Wishlist";
 import { Confetti, Doodle, Sticker } from "@/components/ui";
+import { play } from "@/lib/client/sound";
 import { formatMoney } from "@/lib/santa";
 import type { PublicPlayer, PublicSettings, WishItem } from "@/lib/types";
 
 /** Per-link memory on this device: was the gift unwrapped, is the name hidden. Client-only (rendered after data loads). */
-function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
+export function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
   const [value, setValue] = useState(() => {
     try {
       return localStorage.getItem(key) === "1";
@@ -34,9 +35,23 @@ function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
 }
 
 /** The player's match: tap the gift to unwrap, then a hide toggle for showing the phone around. */
-export function Reveal({ token, match, details, matchWishlist }: { token: string; match: PublicPlayer | null; details: PublicSettings; matchWishlist: WishItem[] | null }) {
+export function Reveal({
+  token,
+  match,
+  details,
+  matchWishlist,
+  open,
+  setOpen,
+}: {
+  token: string;
+  match: PublicPlayer | null;
+  details: PublicSettings;
+  matchWishlist: WishItem[] | null;
+  /** Unwrapped on this device; owned by the page so the full-screen show can set it. */
+  open: boolean;
+  setOpen: (v: boolean) => void;
+}) {
   const t = useTranslations("reveal");
-  const [open, setOpen] = useLocalFlag(`partyroom:unwrapped:${token}`);
   const [hidden, setHidden] = useLocalFlag(`partyroom:hidden:${token}`);
   const [celebrate, setCelebrate] = useState(false);
 
@@ -54,6 +69,7 @@ export function Reveal({ token, match, details, matchWishlist }: { token: string
             type="button"
             aria-label={t("tapAria")}
             onClick={() => {
+              play("unwrap");
               setOpen(true);
               setCelebrate(true);
             }}
@@ -137,7 +153,7 @@ export function Details({ details }: { details: PublicSettings }) {
         </div>
       )}
       {details.note && (
-        <div className="relative mt-4 rounded-2xl border-[3px] border-ink bg-white p-3 pt-4 shadow-pop-sm">
+        <div className="relative mt-4 rounded-2xl border-[3px] border-edge bg-white p-3 pt-4 shadow-pop-sm">
           <Sticker className="absolute -top-3 left-3 text-base" tilt={-3} color="bg-lilac">
             {t("fromHost")}
           </Sticker>

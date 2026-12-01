@@ -51,13 +51,13 @@ function PrintCard() {
       {!p || !link ? (
         <p className="mt-8 card p-5 font-bold">{t("printMissing")}</p>
       ) : (
-        <article className="print-card relative mt-4 overflow-hidden rounded-[28px] border-[3px] border-ink bg-white p-7 shadow-pop-lg">
+        <article className="print-card relative mt-4 overflow-hidden rounded-[28px] border-[3px] border-edge bg-white p-7 shadow-pop-lg">
           <Doodle kind="star" color="#ffd43b" className="absolute top-5 right-6 size-12 rotate-12" />
           <Doodle kind="squiggle" color="#4169f0" className="absolute bottom-5 left-6 h-6 w-28" />
           <p className="font-hand text-2xl">{t("invited")}</p>
           <h1 className="font-display text-4xl leading-tight font-bold break-words">{view.room.eventName}</h1>
           <div className="mt-6 flex flex-wrap items-center gap-6">
-            <div className="qr-paper rounded-2xl border-[3px] border-ink p-3">
+            <div className="qr-paper rounded-2xl border-[3px] border-edge p-3">
               <QRCodeSVG value={link} size={168} fgColor="#231b16" />
             </div>
             <div className="min-w-[12rem] flex-1">

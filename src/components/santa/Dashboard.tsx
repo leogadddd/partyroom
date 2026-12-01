@@ -21,7 +21,7 @@ function daysUntil(target: Date) {
 function Countdown({ icon, label, days, when }: { icon: React.ReactNode; label: string; days: number; when: string }) {
   const t = useTranslations("dashboard");
   return (
-    <div className="min-w-0 rounded-xl border-2 border-ink bg-white p-2">
+    <div className="min-w-0 rounded-xl border-2 border-edge bg-white p-2">
       <p className="flex items-center gap-1 text-xs font-bold text-ink-soft">
         {icon} {label}
       </p>
@@ -42,7 +42,7 @@ export function WishlistProgress({ players, settings }: { players: HostPlayer[];
     <section className="card bg-butter p-4">
       <p className="label">{t("title")}</p>
       <p className="font-display text-3xl font-bold">{t("complete", { done, total })}</p>
-      <div className="mt-2 h-4 overflow-hidden rounded-full border-[3px] border-ink bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+      <div className="mt-2 h-4 overflow-hidden rounded-full border-[3px] border-edge bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
         <motion.div className="h-full bg-orange" initial={false} animate={{ width: `${pct}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
       </div>
       {(settings.wishlistDue || settings.exchangeDate) && (

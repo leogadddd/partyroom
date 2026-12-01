@@ -3,9 +3,10 @@ import { AVATAR_IDS, isAvatarId } from "@/lib/avatar-ids";
 import { CURRENCIES, isIsoDate, isWishUrl, LIMITS } from "@/lib/santa";
 import { normalizeCode, randomCode } from "@/lib/codes";
 import { drawIssues, drawNames } from "@/lib/draw";
-import type { HostRule, HostView, PlayerView, PublicRoom, PublicSettings, RoomSettings, WishItem } from "@/lib/types";
+import type { HostRule, HostView, TvView, PlayerView, PublicRoom, PublicSettings, RoomSettings, WishItem } from "@/lib/types";
 import { db, pingRoom } from "./db";
-import { hashToken, hostUnsealer, makeRoomKeys, newToken, sealToRoom } from "./tokens";
+import { rateLimit } from "./rate-limit";
+import { hashToken, hostUnsealer, makeRoomKeys, newToken, safeEqual, sealToRoom } from "./tokens";
 
 export const MAX_PLAYERS = 50;
 const GAMES = ["santa"] as const;
@@ -146,6 +147,7 @@ function publicRoom(r: RoomRow, playerCount: number): PublicRoom {
     eventName: r.settings.eventName,
     status: r.status,
     joinable: r.status === "lobby" && playerCount < MAX_PLAYERS,
+    locked: !!r.settings.password,
     playerCount,
     createdAt: r.created_at,
     expiresAt: r.expires_at,
@@ -159,9 +161,40 @@ export async function getPublicRoom(code: string) {
   return publicRoom(room, count ?? 0);
 }
 
-export async function joinRoom(code: string, input: { name?: unknown; avatar?: unknown }) {
+/* ---------- room password ---------- */
+
+const PASSWORD_MAX = 32;
+// Said out loud at parties, so case and surrounding spaces don't matter.
+const normPassword = (s: string) => s.trim().toLocaleLowerCase("en");
+
+function cleanPassword(input: unknown) {
+  if (input === null || input === "") return null;
+  if (typeof input !== "string") throw new AppError("bad_password", 400);
+  const s = input.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  if (!s) return null;
+  if ([...s].length > PASSWORD_MAX) throw new AppError("password_too_long", 400);
+  return s;
+}
+
+/** Throws unless the room is open or the password matches. Guesses are limited per device per room. */
+async function checkPassword(room: RoomRow, input: unknown) {
+  const pw = room.settings.password;
+  if (!pw) return;
+  if (!(await rateLimit(`pw:${room.id}`, 15, 600))) throw new AppError("rate_limited", 429);
+  if (typeof input !== "string" || !safeEqual(normPassword(input), normPassword(pw))) throw new AppError("wrong_password", 403);
+}
+
+/** Join screen asks for the password before name and avatar, so a typo fails fast. */
+export async function unlockRoom(code: string, input: { password?: unknown }) {
+  const room = await roomByCode(code);
+  await checkPassword(room, input.password);
+  return { ok: true };
+}
+
+export async function joinRoom(code: string, input: { name?: unknown; avatar?: unknown; password?: unknown }) {
   const room = await roomByCode(code);
   if (room.status !== "lobby") throw new AppError("room_closed", 409);
+  await checkPassword(room, input.password);
   const { name, key } = cleanName(input.name);
   const avatar = avatarOrThrow(input.avatar);
 
@@ -196,16 +229,20 @@ const publicSettings = (s: RoomSettings): PublicSettings => ({ budget: s.budget 
 
 export async function getPlayerView(token: string): Promise<PlayerView> {
   const { player, room } = await playerByToken(token);
-  const players = await playersOf(room.id);
-  let match: PlayerView["match"] = null;
-  if (room.status === "drawn") {
+  // Independent reads go out together: each one is a full round trip to the database.
+  const receiverId = async () => {
+    if (room.status !== "drawn") return null;
     // Only this player's own pair is ever read.
     const { data, error } = await db().from("assignments").select("receiver_id").eq("room_id", room.id).eq("giver_id", player.id).maybeSingle();
     if (error) throw error;
-    const receiver = data && players.find((p) => p.id === (data as { receiver_id: string }).receiver_id);
-    match = receiver ? publicPlayer(receiver) : null;
-  }
-  const [wishlist, matchWishlist] = await Promise.all([wishlistOf(player.id), match ? wishlistOf(match.id) : Promise.resolve(null)]);
+    return data ? (data as { receiver_id: string }).receiver_id : null;
+  };
+  const matchWishlistFor = async (id: string | null) => (id ? wishlistOf(id) : null);
+  const pairing = receiverId();
+  const [players, wishlist, matchWishlistRaw, rid] = await Promise.all([playersOf(room.id), wishlistOf(player.id), pairing.then(matchWishlistFor), pairing]);
+  const receiver = rid ? players.find((p) => p.id === rid) : undefined;
+  const match: PlayerView["match"] = receiver ? publicPlayer(receiver) : null;
+  const matchWishlist = match ? matchWishlistRaw : null;
   return {
     me: publicPlayer(player),
     room: publicRoom(room, players.length),
@@ -238,8 +275,7 @@ async function roomByHostToken(token: string) {
 
 export async function getHostView(hostToken: string): Promise<HostView> {
   const room = await roomByHostToken(hostToken);
-  const [players, rules] = await Promise.all([playersOf(room.id), rulesOf(room.id)]);
-  const counts = await wishlistCounts(players.map((p) => p.id));
+  const [players, rules, counts] = await Promise.all([playersOf(room.id), rulesOf(room.id), wishlistCountsForRoom(room.id)]);
   let unseal: ((s: string) => string) | null = null;
   try {
     unseal = hostUnsealer(hostToken, room.host_priv_enc);
@@ -258,6 +294,13 @@ export async function getHostView(hostToken: string): Promise<HostView> {
     })),
     rules,
   };
+}
+
+/** The TV screen sits where guests can see and touch it, so it gets public data only. */
+export async function getTvView(hostToken: string): Promise<TvView> {
+  const room = await roomByHostToken(hostToken);
+  const players = await playersOf(room.id);
+  return { room: publicRoom(room, players.length), players: players.map(publicPlayer), details: publicSettings(room.settings) };
 }
 
 function safeOpen(unseal: (s: string) => string, sealed: string) {
@@ -317,7 +360,17 @@ function cleanText(input: unknown, max: number, code: string) {
  */
 export async function hostUpdateSettings(
   hostToken: string,
-  input: { eventName?: unknown; budget?: unknown; wishlistDue?: unknown; exchangeDate?: unknown; note?: unknown; hostPlays?: unknown; hostName?: unknown; hostAvatar?: unknown },
+  input: {
+    eventName?: unknown;
+    budget?: unknown;
+    wishlistDue?: unknown;
+    exchangeDate?: unknown;
+    note?: unknown;
+    password?: unknown;
+    hostPlays?: unknown;
+    hostName?: unknown;
+    hostAvatar?: unknown;
+  },
 ) {
   const room = await roomByHostToken(hostToken);
   const next: RoomSettings = { ...room.settings };
@@ -350,6 +403,7 @@ export async function hostUpdateSettings(
     else throw new AppError("bad_date", 400);
   }
   if (input.note !== undefined) next.note = cleanText(input.note, LIMITS.note, "note_too_long");
+  if (input.password !== undefined) next.password = cleanPassword(input.password);
 
   // Turning "I'm playing too" on or off adds or removes the host's own seat.
   let addHost: { name: string; key: string; avatar: string } | null = null;
@@ -510,10 +564,10 @@ async function wishlistOf(playerId: string): Promise<WishItem[]> {
   return (data as (WishItem & { slot: number })[]).map(({ title, url, note }) => ({ title, url, note }));
 }
 
-async function wishlistCounts(playerIds: string[]) {
+/** Wishlist item counts per player, in one query joined through players. */
+async function wishlistCountsForRoom(roomId: string) {
   const counts = new Map<string, number>();
-  if (!playerIds.length) return counts;
-  const { data, error } = await db().from("wishlist").select("player_id").in("player_id", playerIds);
+  const { data, error } = await db().from("wishlist").select("player_id, players!inner(room_id)").eq("players.room_id", roomId);
   if (error) throw error;
   for (const r of data as { player_id: string }[]) counts.set(r.player_id, (counts.get(r.player_id) ?? 0) + 1);
   return counts;

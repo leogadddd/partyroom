@@ -34,7 +34,7 @@ function PlayerPage() {
       </section>
 
       {/* always-visible "copy my link" */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-cream/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-edge bg-cream/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <ShieldAlert className="size-5 shrink-0 text-cherry" />
           <p className="flex-1 text-sm leading-tight font-bold">This link is you. Keep it private.</p>
@@ -178,7 +178,7 @@ function Reveal({ empty }: { empty: boolean }) {
             </div>
           </div>
           {ROOM.note && (
-            <div className="relative mt-3 rounded-2xl border-[3px] border-ink bg-white p-3 pt-4 shadow-pop-sm">
+            <div className="relative mt-3 rounded-2xl border-[3px] border-edge bg-white p-3 pt-4 shadow-pop-sm">
               <Sticker className="absolute -top-3 left-3 text-base" tilt={-3} color="bg-lilac">
                 from the host
               </Sticker>
@@ -190,7 +190,7 @@ function Reveal({ empty }: { empty: boolean }) {
             {hidden ? "Their" : `${match.name}'s`} wishlist
           </h2>
           {empty ? (
-            <div className="rounded-2xl border-[3px] border-dashed border-ink/50 bg-white/60 p-5 text-center">
+            <div className="rounded-2xl border-[3px] border-dashed border-edge/50 bg-white/60 p-5 text-center">
               <Gift className="mx-auto size-10 text-ink-soft" />
               <p className="mt-2 font-display text-lg font-semibold">{hidden ? "They haven't" : `${match.name} hasn't`} added a wishlist yet</p>
               <p className="font-semibold text-ink-soft">Wishlists are due {fmtDate(ROOM.wishlistDue, true)}. Check back soon!</p>

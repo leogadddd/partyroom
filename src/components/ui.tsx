@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Copy, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
+import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 /* ---------- hand-drawn doodles (sticker accents) ---------- */
@@ -85,6 +86,7 @@ export function TopBar({ title, back, right }: { title?: ReactNode; back?: strin
       )}
       {title && <h1 className="truncate text-center font-display text-xl font-semibold">{title}</h1>}
       <div className="flex min-w-12 items-center justify-end gap-2">
+        <SoundToggle className="size-10 sm:size-12" />
         <ThemeToggle className="size-10 sm:size-12" />
         {right}
       </div>
@@ -190,7 +192,7 @@ export function useToast() {
     <AnimatePresence>
       {msg && (
         <motion.div
-          className="fixed inset-x-0 bottom-24 z-[60] mx-auto w-fit rounded-full border-[3px] border-ink bg-ink px-5 py-2.5 font-display font-semibold text-white shadow-pop"
+          className="fixed inset-x-0 bottom-24 z-[60] mx-auto w-fit rounded-full border-[3px] border-edge bg-ink px-5 py-2.5 font-display font-semibold text-white shadow-pop"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 20, opacity: 0 }}
@@ -221,6 +223,7 @@ export function CopyButton({
   const [done, setDone] = useState(false);
   return (
     <button
+      type="button"
       className={className}
       aria-label={ariaLabel}
       title={ariaLabel}
@@ -261,7 +264,7 @@ export function Confetti({ count = 60, active }: { count?: number; active: boole
       {pieces.map((p, i) => (
         <motion.span
           key={i}
-          className="absolute top-0 border-2 border-ink"
+          className="absolute top-0 border-2 border-edge"
           style={{ left: `${p.x}%`, width: p.w, height: p.round ? p.w : p.w * 0.5, background: p.c, borderRadius: p.round ? 999 : 2 }}
           initial={{ y: -30, rotate: 0, opacity: 1 }}
           animate={{ y: "105vh", rotate: p.rot, opacity: [1, 1, 0.8] }}
@@ -278,7 +281,7 @@ export function ProgressDots({ value, max = 3 }: { value: number; max?: number }
   return (
     <span className="inline-flex gap-1" aria-label={`${value} of ${max}`}>
       {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={`size-3 rounded-full border-2 border-ink ${i < value ? "bg-leaf" : "bg-white"}`} />
+        <span key={i} className={`size-3 rounded-full border-2 border-edge ${i < value ? "bg-leaf" : "bg-white"}`} />
       ))}
     </span>
   );
@@ -287,13 +290,14 @@ export function ProgressDots({ value, max = 3 }: { value: number; max?: number }
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-8 w-14 shrink-0 rounded-full border-[3px] border-ink transition-colors ${on ? "bg-leaf" : "bg-white"}`}
+      className={`relative h-8 w-14 shrink-0 rounded-full border-[3px] border-edge transition-colors ${on ? "bg-leaf" : "bg-white"}`}
     >
-      <motion.span layout className={`absolute top-0.5 size-5 rounded-full border-2 border-ink bg-white ${on ? "right-0.5" : "left-0.5"}`} />
+      <motion.span layout className={`absolute top-0.5 size-5 rounded-full border-2 border-edge bg-white ${on ? "right-0.5" : "left-0.5"}`} />
     </button>
   );
 }

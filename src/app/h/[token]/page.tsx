@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CopyPlus, Crown, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus, X } from "lucide-react";
+import { CopyPlus, Crown, Gift, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
+import { ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { Spinner } from "@/components/PartyLoader";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
 import { SaveHostLinkSheet } from "@/components/SaveHostLink";
@@ -18,8 +19,11 @@ import { CopyButton, Doodle, Phone, ProgressDots, Sheet, Sticker, TopBar, useToa
 import { api } from "@/lib/client/api";
 import { drawIssues } from "@/lib/draw";
 import { useRoomLive } from "@/lib/client/live";
+import { useJoinSound } from "@/lib/client/sound";
 import { forgetSeat, saveSeat } from "@/lib/client/seats";
 import type { HostPlayer, HostView } from "@/lib/types";
+
+type ScreenLike = { availLeft: number; availTop: number; availWidth: number; availHeight: number };
 
 function HostDashboard() {
   const { token } = useParams<{ token: string }>();
@@ -29,7 +33,6 @@ function HostDashboard() {
   const toast = useToast();
   const [view, setView] = useState<HostView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tv, setTv] = useState(false);
   const [menu, setMenu] = useState<HostPlayer | null>(null);
   const [sheet, setSheet] = useState<null | "settings" | "add" | "rule">(null);
   const [qr, setQr] = useState<HostPlayer | null>(null);
@@ -41,6 +44,7 @@ function HostDashboard() {
   const [copying, setCopying] = useState(false);
   const [newRoom, setNewRoom] = useState<string | null>(null);
   const ts = useTranslations("setup");
+  const ttv = useTranslations("tv");
 
   const load = useCallback(async () => {
     const res = await api<HostView>(`/api/h/${token}`);
@@ -59,22 +63,24 @@ function HostDashboard() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
-  useRoomLive(view?.room.id, load);
+  const reactions = useReactionFloats(view?.players ?? []);
+  useRoomLive(view?.room.id, load, reactions.receive);
+  useJoinSound(view?.players.length);
 
   if (error === "room_ended") return <RoomEnded />;
   if (error === "host_not_found" || error === "not_found") return <RoomEnded kind="missing" />;
   if (!view) {
     if (error)
       return (
-        <Phone>
+        <Phone size="lg">
           <TopBar />
-          <p className="mt-10 rounded-2xl border-[3px] border-ink bg-cherry p-4 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>
+          <p className="mt-10 rounded-2xl border-[3px] border-edge bg-cherry p-4 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>
           <button className="btn mt-4 w-full" onClick={load}>
             {tc("tryAgain")}
           </button>
         </Phone>
       );
-    return <Loading />;
+    return <Loading size="lg" />;
   }
 
   const { room, players, rules } = view;
@@ -108,30 +114,75 @@ function HostDashboard() {
       load();
     }
   }
+  /**
+   * TV goes in its own window so this dashboard stays usable. Where the browser
+   * can see a second screen (Window Management API), move it there.
+   */
+  function openTv() {
+    const w = window.open(`/h/${token}/tv`, `partyroom-tv-${room.code}`, "popup,width=1280,height=720");
+    if (!w) {
+      toast.show(ttv("blocked"));
+      setTimeout(() => router.push(`/h/${token}/tv`), 1200);
+      return;
+    }
+    const wm = window as Window & { getScreenDetails?: () => Promise<{ screens: ScreenLike[]; currentScreen: ScreenLike }> };
+    if (!wm.getScreenDetails) return toast.show(ttv("opened"));
+    wm.getScreenDetails()
+      .then(({ screens, currentScreen }) => {
+        const other = screens.find((s) => s !== currentScreen && s.availLeft !== currentScreen.availLeft);
+        if (!other) return toast.show(ttv("opened"));
+        w.moveTo(other.availLeft, other.availTop);
+        w.resizeTo(other.availWidth, other.availHeight);
+        toast.show(ttv("openedScreen"));
+      })
+      .catch(() => toast.show(ttv("opened")));
+  }
+
   const setSent = async (p: HostPlayer, linkSent: boolean) => {
     setView({ ...view, players: players.map((x) => (x.id === p.id ? { ...x, linkSent } : x)) });
     await api(`/api/h/${token}/players/${p.id}`, { method: "PATCH", body: { linkSent } });
   };
 
-  if (tv) return <TvMode view={view} joinUrl={joinUrl} onExit={() => setTv(false)} />;
-
   return (
     <Phone size="lg" className="pr-enter">
       {toast.node}
+      <ReactionFloats floats={reactions.floats} />
       {drawing && (
         <DrawAnimation
           players={drawing.players}
           confirmed={drawing.confirmed}
-          onDone={() => {
-            setDrawing(null);
-            load();
-          }}
+          finale={
+            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
+              <h2 className="font-display text-5xl font-bold">{td("done")}</h2>
+              <div className="mt-2">
+                <Sticker tilt={-4} color="bg-lilac">
+                  {td("doneSticker")}
+                </Sticker>
+              </div>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                {me?.linkToken && (
+                  <Link href={`/p/${me.linkToken}?gift=1`} className="btn btn-primary" autoFocus>
+                    <Gift className="size-5" strokeWidth={2.5} /> {td("openMine")}
+                  </Link>
+                )}
+                <button
+                  className={`btn ${me?.linkToken ? "" : "btn-primary"}`}
+                  onClick={() => {
+                    setDrawing(null);
+                    load();
+                  }}
+                >
+                  {td("back")}
+                </button>
+              </div>
+            </motion.div>
+          }
         />
       )}
       <TopBar
         right={
           <>
-            <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={() => setTv(true)}>
+            <button className="icon-btn size-10 sm:size-12" aria-label={t("tvMode")} title={t("tvMode")} onClick={openTv}>
               <Tv className="size-5" strokeWidth={2.5} />
             </button>
             <button className="icon-btn size-10 sm:size-12" aria-label={t("settings")} title={t("settings")} onClick={() => setSheet("settings")}>
@@ -160,7 +211,7 @@ function HostDashboard() {
                 <Sticker className="absolute -top-3 -left-2" tilt={-6}>
                   {t("joinHere")}
                 </Sticker>
-                <div className="shrink-0 rounded-2xl border-[3px] border-ink qr-paper p-2">
+                <div className="shrink-0 rounded-2xl border-[3px] border-edge qr-paper p-2">
                   <QRCodeSVG value={joinUrl} size={104} fgColor="#231b16" />
                 </div>
                 <div className="min-w-0">
@@ -188,7 +239,7 @@ function HostDashboard() {
                 <CopyButton text={hostLink} className="btn btn-sm btn-dark mt-2" />
               </div>
               {me && me.linkToken && (
-                <div className="flex items-center gap-3 border-t-2 border-dashed border-ink/25 pt-3">
+                <div className="flex items-center gap-3 border-t-2 border-dashed border-edge/25 pt-3">
                   <Avatar id={me.avatar} size={44} />
                   <div className="min-w-0 flex-1">
                     <p className="font-display font-semibold">{t("yourPlayerLink")}</p>
@@ -209,7 +260,7 @@ function HostDashboard() {
             <SettingsSummary settings={room.settings} onEdit={() => setSheet("settings")} />
           </div>
 
-          <p className="mt-6 hidden rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:block">{t("nextUp")}</p>
+          <p className="mt-6 hidden rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft lg:block">{t("nextUp")}</p>
         </div>
 
         <div>
@@ -246,11 +297,11 @@ function HostDashboard() {
                       <p className="truncate font-display text-lg leading-tight font-semibold">{p.name}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
                         {p.isHost && (
-                          <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink bg-sun px-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-md border-2 border-edge bg-sun px-1.5">
                             <Crown className="size-3" /> {tc("host")}
                           </span>
                         )}
-                        <span className={`rounded-md border-2 border-ink px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
+                        <span className={`rounded-md border-2 border-edge px-1.5 ${p.isManual ? "bg-peach" : "bg-sky"}`}>{p.isManual ? tc("addedByHost") : tc("joined")}</span>
                         <ProgressDots value={p.wishlistCount} />
                       </div>
                     </div>
@@ -276,7 +327,7 @@ function HostDashboard() {
 
           <RulesSection token={token} players={players} rules={rules} lobby={lobby} onAddRule={() => setSheet("rule")} onChanged={load} />
 
-          <p className="mt-8 rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft lg:hidden">{t("nextUp")}</p>
+          <p className="mt-8 rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft lg:hidden">{t("nextUp")}</p>
         </div>
       </div>
 
@@ -318,7 +369,7 @@ function HostDashboard() {
       <PlayerQrSheet player={qr} link={qr ? playerLink(qr) : ""} onClose={() => setQr(null)} />
 
       {lobby && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-ink bg-cream/95 px-4 py-3">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-cream/95 px-4 py-3">
           <div className="mx-auto flex max-w-md items-center gap-3 md:max-w-3xl lg:max-w-6xl">
             <p className="hidden flex-1 font-semibold sm:block">{canDraw ? td("readyHint", { count: players.length }) : td("fixHint")}</p>
             <button className="btn btn-primary h-14 flex-1 text-xl sm:flex-none sm:px-8" disabled={!canDraw} onClick={() => setConfirmDraw(true)}>
@@ -329,7 +380,7 @@ function HostDashboard() {
       )}
 
       <SaveHostLinkSheet
-        key={newRoom ?? "none"}
+        key={`new-room-${newRoom ?? "none"}`}
         hostToken={newRoom}
         title={tdash("newRoomTitle")}
         intro={tdash("newRoomBody")}
@@ -363,7 +414,7 @@ function HostDashboard() {
       </Sheet>
 
       <PlayerMenu
-        key={menu?.id ?? "none"}
+        key={`menu-${menu?.id ?? "none"}`}
         player={menu}
         lobby={lobby}
         origin={origin}
@@ -415,7 +466,7 @@ function PlayerMenu({
         <div className="space-y-3">
           {player.linkToken && <CopyButton text={`${origin}/p/${player.linkToken}`} label={t("copyTheirLink")} className="btn w-full" />}
           <p className="px-1 text-sm font-semibold text-ink-soft">{t("reshareNote")}</p>
-          {!lobby && <p className="rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold">{tdraw("finalNote")}</p>}
+          {!lobby && <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold">{tdraw("finalNote")}</p>}
           {lobby &&
             (renaming ? (
               <form
@@ -446,68 +497,9 @@ function PlayerMenu({
   );
 }
 
-function TvMode({ view, joinUrl, onExit }: { view: HostView; joinUrl: string; onExit: () => void }) {
-  const t = useTranslations("host");
-  const { room, players } = view;
-  return (
-    <main className="relative flex min-h-dvh flex-col p-8 lg:p-12">
-      <button className="icon-btn absolute top-6 right-6 z-10" onClick={onExit} aria-label={t("exitTv")}>
-        <X className="size-5" strokeWidth={2.75} />
-      </button>
-      <div className="flex flex-wrap items-end gap-4 pr-16">
-        <h1 className="font-display text-5xl font-bold lg:text-7xl">{room.eventName}</h1>
-        <Sticker tilt={-5} className="mb-3 text-2xl">
-          {t("secret")}
-        </Sticker>
-      </div>
-      <div className="mt-8 grid flex-1 gap-10 lg:grid-cols-[auto_1fr]">
-        <section className="card flex flex-col items-center justify-center bg-sky p-8 lg:p-10">
-          {room.status === "lobby" ? (
-            <>
-              <div className="rounded-3xl border-[4px] border-ink qr-paper p-5">
-                <QRCodeSVG value={joinUrl} size={320} fgColor="#231b16" />
-              </div>
-              <p className="mt-6 text-2xl font-bold text-ink-soft">{t("tvScan", { site: new URL(joinUrl).host })}</p>
-              <p className="font-display text-7xl font-bold tracking-wider lg:text-8xl">{room.code}</p>
-            </>
-          ) : (
-            <div className="text-center">
-              <Doodle kind="star" color="#ffd43b" className="mx-auto size-24" />
-              <p className="font-display text-7xl font-bold">{t("namesDrawn")}</p>
-            </div>
-          )}
-        </section>
-        <section>
-          <p className="mb-5 font-display text-3xl font-semibold">
-            {t("tvCount", { count: players.length })} <span className="font-hand text-ink-soft">{t("andCounting")}</span>
-          </p>
-          <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
-            <AnimatePresence>
-              {players.map((p) => (
-                <motion.div
-                  key={p.id}
-                  layout
-                  initial={{ scale: 0.3, opacity: 0, rotate: -10 }}
-                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                  exit={{ scale: 0.3, opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 16 }}
-                  className="flex flex-col items-center"
-                >
-                  <Avatar id={p.avatar} size={120} />
-                  <p className="mt-2 max-w-full truncate font-display text-2xl font-semibold">{p.name}</p>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        </section>
-      </div>
-    </main>
-  );
-}
-
 export default function HostPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading size="lg" />}>
       <HostDashboard />
     </Suspense>
   );

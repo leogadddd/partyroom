@@ -1,0 +1,270 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import { LockKeyhole, Maximize, Smartphone, X } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { QRCodeSVG } from "qrcode.react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/avatars";
+import { DrawAnimation } from "@/components/DrawAnimation";
+import { REACTIONS, ReactionFloats, useReactionFloats } from "@/components/Reactions";
+import { Loading, RoomEnded } from "@/components/RoomEnded";
+import { Doodle, FloatingDoodles, Sticker } from "@/components/ui";
+import { api } from "@/lib/client/api";
+import { useRoomLive } from "@/lib/client/live";
+import { play, useJoinSound } from "@/lib/client/sound";
+import type { PublicPlayer, TvView } from "@/lib/types";
+
+/** Big soft colour blobs drifting behind everything, plus a slow sunburst. */
+function MovingBackground() {
+  const blobs = [
+    { c: "var(--color-pink)", x0: "-10vw", y0: "-10vh", x1: "20vw", y1: "15vh", d: "19s", pos: "top-0 left-0" },
+    { c: "var(--color-sky)", x0: "10vw", y0: "0vh", x1: "-15vw", y1: "20vh", d: "23s", pos: "top-0 right-0" },
+    { c: "var(--color-butter)", x0: "0vw", y0: "10vh", x1: "25vw", y1: "-15vh", d: "27s", pos: "bottom-0 left-[10%]" },
+    { c: "var(--color-mint)", x0: "0vw", y0: "0vh", x1: "-20vw", y1: "-20vh", d: "21s", pos: "bottom-0 right-[5%]" },
+    { c: "var(--color-lilac)", x0: "-5vw", y0: "5vh", x1: "10vw", y1: "-10vh", d: "25s", pos: "top-1/3 left-1/3" },
+  ];
+  return (
+    <div aria-hidden className="paper pointer-events-none fixed inset-0 overflow-hidden">
+      <div className="pr-sunburst absolute top-1/2 left-1/2 size-[180vmax] -translate-x-1/2 -translate-y-1/2" />
+      {blobs.map((b, i) => (
+        <span
+          key={i}
+          className={`pr-blob absolute ${b.pos}`}
+          style={{ background: b.c, ["--x0" as string]: b.x0, ["--y0" as string]: b.y0, ["--x1" as string]: b.x1, ["--y1" as string]: b.y1, ["--d" as string]: b.d }}
+        />
+      ))}
+      <FloatingDoodles />
+    </div>
+  );
+}
+
+/** "Mia joined!" bubbles as guests arrive. */
+function useArrivals(players: PublicPlayer[] | undefined) {
+  const seen = useRef<Set<string> | null>(null);
+  const [arrivals, setArrivals] = useState<PublicPlayer[]>([]);
+  useEffect(() => {
+    if (!players) return;
+    if (!seen.current) {
+      seen.current = new Set(players.map((p) => p.id));
+      return;
+    }
+    const fresh = players.filter((p) => !seen.current!.has(p.id));
+    fresh.forEach((p) => seen.current!.add(p.id));
+    if (!fresh.length) return;
+    setArrivals((a) => [...a, ...fresh].slice(-4));
+    // Not cleared on the next refetch, or a quick update would leave the bubble stuck.
+    setTimeout(() => setArrivals((a) => a.filter((x) => !fresh.includes(x))), 3000);
+  }, [players]);
+  return arrivals;
+}
+
+function TvScreen() {
+  const { token } = useParams<{ token: string }>();
+  const t = useTranslations("tv");
+  const [view, setView] = useState<TvView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
+  const [drawShow, setDrawShow] = useState(false);
+  const prevStatus = useRef<string | null>(null);
+  const router = useRouter();
+
+  const load = useCallback(async () => {
+    const res = await api<TvView>(`/api/h/${token}/tv`);
+    if (res.ok) {
+      setView(res.data);
+      setError(null);
+    } else setError(res.error);
+  }, [token]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  const reactions = useReactionFloats(view?.players ?? []);
+  useRoomLive(view?.room.id, load, reactions.receive);
+  useJoinSound(view?.room.status === "lobby" ? view.players.length : undefined);
+  const arrivals = useArrivals(view?.players);
+
+  // The draw happens on the host's phone; the TV plays the show when it hears about it.
+  useEffect(() => {
+    const s = view?.room.status ?? null;
+    if (prevStatus.current === "lobby" && s === "drawn") setDrawShow(true);
+    prevStatus.current = s;
+  }, [view?.room.status]);
+
+  if (error === "room_ended") return <RoomEnded />;
+  if (error === "host_not_found" || error === "not_found") return <RoomEnded kind="missing" />;
+  if (!view) return <Loading size="lg" />;
+
+  const { room, players } = view;
+  const origin = window.location.origin;
+  const joinUrl = `${origin}/j/${room.code}`;
+  const lobby = room.status === "lobby";
+
+  function start() {
+    setStarted(true);
+    play("tada");
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  function exit() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    window.close();
+    // If this tab wasn't opened as a popup, close() does nothing: go back instead.
+    setTimeout(() => router.push(`/h/${token}`), 150);
+  }
+
+  return (
+    <main className="relative min-h-dvh overflow-hidden">
+      <MovingBackground />
+      <ReactionFloats floats={reactions.floats} big />
+      {drawShow && (
+        <DrawAnimation
+          players={players}
+          finale={
+            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
+              <h2 className="font-display text-7xl font-bold">{t("drawnTitle")}</h2>
+              <p className="mt-3 flex items-center justify-center gap-2 font-display text-3xl font-semibold">
+                <Smartphone className="size-8" strokeWidth={2.5} /> {t("drawnBody")}
+              </p>
+              <button className="btn mt-6" onClick={() => setDrawShow(false)}>
+                {t("close")}
+              </button>
+            </motion.div>
+          }
+        />
+      )}
+
+      <div className="absolute top-5 right-5 z-20 flex gap-2">
+        <button className="icon-btn" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} aria-label={t("fullscreen")} title={t("fullscreen")}>
+          <Maximize className="size-5" strokeWidth={2.75} />
+        </button>
+        <button className="icon-btn" onClick={exit} aria-label={t("exit")} title={t("exit")}>
+          <X className="size-5" strokeWidth={2.75} />
+        </button>
+      </div>
+
+      <div className="relative z-10 flex min-h-dvh flex-col p-8 lg:p-12">
+        <div className="flex flex-wrap items-end gap-4 pr-32">
+          <h1 className="font-display text-6xl leading-none font-bold lg:text-8xl">{room.eventName}</h1>
+          <Sticker tilt={-5} className="mb-2 text-2xl">
+            {t("secret")}
+          </Sticker>
+        </div>
+
+        <div className="mt-10 grid flex-1 items-start gap-10 lg:grid-cols-[auto_1fr]">
+          <motion.section
+            initial={{ rotate: -2 }}
+            animate={{ rotate: [-2, 1.5, -2] }}
+            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+            className="card relative flex flex-col items-center bg-sky p-8 lg:p-10"
+          >
+            {lobby ? (
+              <>
+                <Sticker className="absolute -top-5 -left-4 text-2xl" tilt={-8} color="bg-pink">
+                  {t("joinTitle")}
+                </Sticker>
+                <div className="qr-paper rounded-3xl border-[4px] border-edge p-5 shadow-pop">
+                  <QRCodeSVG value={joinUrl} size={300} fgColor="#231b16" />
+                </div>
+                <p className="mt-6 text-2xl font-bold">{t("scan", { site: new URL(origin).host })}</p>
+                <p className="font-display text-8xl font-bold tracking-wider">{room.code}</p>
+                {room.locked && (
+                  <p className="mt-4 flex items-center gap-2 rounded-full border-[3px] border-edge bg-butter px-5 py-2 font-display text-2xl font-semibold shadow-pop-sm">
+                    <LockKeyhole className="size-6" strokeWidth={2.5} /> {t("locked")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="px-6 py-10 text-center">
+                <Doodle kind="star" color="#ffd43b" className="mx-auto size-24" />
+                <p className="font-display text-7xl font-bold">{t("drawnTitle")}</p>
+                <p className="mt-3 text-2xl font-bold">{t("drawnBody")}</p>
+              </div>
+            )}
+          </motion.section>
+
+          <section className="min-w-0">
+            <p className="mb-6 font-display text-4xl font-semibold">
+              {players.length ? t("here", { count: players.length }) : t("empty")}
+            </p>
+            <div className="grid grid-cols-3 gap-6 xl:grid-cols-5">
+              <AnimatePresence>
+                {players.map((p, i) => (
+                  <motion.div
+                    key={p.id}
+                    layout
+                    initial={{ scale: 0.2, opacity: 0, rotate: -20, y: 40 }}
+                    animate={{ scale: 1, opacity: 1, rotate: 0, y: 0 }}
+                    exit={{ scale: 0.2, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 280, damping: 14 }}
+                    className="flex flex-col items-center"
+                  >
+                    <div style={{ rotate: `${((i * 37) % 9) - 4}deg` }}>
+                      <Avatar id={p.avatar} size={128} bob />
+                    </div>
+                    <p className="mt-2 max-w-full truncate rounded-xl border-[3px] border-edge bg-white px-3 font-display text-2xl font-semibold shadow-pop-sm">{p.name}</p>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-8 flex items-center justify-center gap-3 font-display text-2xl font-semibold">
+          <span className="rounded-full border-[3px] border-edge bg-white px-5 py-2 shadow-pop-sm">
+            {t("reactHint")} <span className="ml-2 tracking-widest">{REACTIONS.slice(0, 4).join("")}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Join bubbles */}
+      <div className="pointer-events-none fixed bottom-24 left-8 z-30 flex flex-col gap-3">
+        <AnimatePresence>
+          {arrivals.map((p) => (
+            <motion.div
+              key={p.id}
+              initial={{ x: -120, opacity: 0, scale: 0.6 }}
+              animate={{ x: 0, opacity: 1, scale: 1 }}
+              exit={{ x: -60, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 18 }}
+              className="flex items-center gap-3 rounded-full border-[3px] border-edge bg-mint py-1.5 pr-6 pl-1.5 shadow-pop"
+            >
+              <Avatar id={p.avatar} size={52} happy />
+              <span className="font-display text-2xl font-bold">{t("joined", { name: p.name })}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Browsers keep audio and full screen locked until someone clicks on this window. */}
+      <AnimatePresence>
+        {!started && (
+          <motion.div exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-cream/70 backdrop-blur-sm">
+            <motion.button
+              onClick={start}
+              initial={{ scale: 0.8 }}
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 1.6, repeat: Infinity }}
+              className="btn btn-primary h-24 px-12 text-4xl"
+              autoFocus
+            >
+              {t("start")}
+            </motion.button>
+            <p className="absolute bottom-16 text-xl font-bold text-ink-soft">{t("startHint")}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </main>
+  );
+}
+
+export default function TvPage() {
+  return (
+    <Suspense fallback={<Loading size="lg" />}>
+      <TvScreen />
+    </Suspense>
+  );
+}

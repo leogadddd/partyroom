@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeftRight, ArrowRight, Check, CircleAlert, PartyPopper, Plus, Printer, QrCode, Send, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Check, CircleAlert, Eye, EyeOff, LockKeyhole, LockKeyholeOpen, PartyPopper, Plus, Printer, QrCode, Send, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
@@ -53,6 +53,8 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
   const [due, setDue] = useState(toLocalInput(s.wishlistDue));
   const [exchange, setExchange] = useState(s.exchangeDate ?? "");
   const [note, setNote] = useState(s.note ?? "");
+  const [password, setPassword] = useState(s.password ?? "");
+  const [showPw, setShowPw] = useState(false);
   const [hostPlays, setHostPlays] = useState(s.hostPlays);
   const [hostName, setHostName] = useState("");
   const [hostAvatar, setHostAvatar] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
       wishlistDue: due ? new Date(due).toISOString() : null,
       exchangeDate: exchange || null,
       note: note.trim() || null,
+      password: password.trim() || null,
     };
     if (!locked) {
       body.eventName = eventName;
@@ -135,9 +138,37 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
           />
           <p className="text-right text-xs font-bold text-ink-soft">{t("counter", { count: note.length, max: LIMITS.note })}</p>
         </div>
+        <div>
+          <label className="label" htmlFor="s-pw">
+            {t("password")}
+          </label>
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-soft" strokeWidth={2.5} />
+            <input
+              id="s-pw"
+              className="input pr-14 pl-11"
+              type={showPw ? "text" : "password"}
+              maxLength={32}
+              autoComplete="off"
+              placeholder={t("passwordPlaceholder")}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="absolute top-1/2 right-2 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl hover:bg-cream-deep"
+              onClick={() => setShowPw(!showPw)}
+              aria-label={showPw ? t("hidePassword") : t("showPassword")}
+              aria-pressed={showPw}
+            >
+              {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+            </button>
+          </div>
+          <p className="mt-1 text-sm font-semibold text-ink-soft">{t("passwordHint")}</p>
+        </div>
 
         {!locked && (
-          <div className="rounded-2xl border-[3px] border-ink bg-white p-3">
+          <div className="rounded-2xl border-[3px] border-edge bg-white p-3">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="font-display text-lg font-semibold">{t("hostPlays")}</p>
@@ -147,7 +178,7 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
             </div>
             {!hostPlays && hasHostSeat && <p className="mt-2 text-sm font-bold text-cherry">{t("hostOffWarning")}</p>}
             {joiningAsHost && (
-              <div className="mt-3 space-y-3 border-t-2 border-dashed border-ink/25 pt-3">
+              <div className="mt-3 space-y-3 border-t-2 border-dashed border-edge/25 pt-3">
                 <div>
                   <label className="label" htmlFor="s-host-name">
                     {t("yourName")}
@@ -163,7 +194,7 @@ export function SettingsSheet({ open, onClose, token, view, onSaved }: { open: b
           </div>
         )}
         {locked && <p className="text-sm font-semibold text-ink-soft">{t("lockedNote")}</p>}
-        {error && <p className="rounded-2xl border-[3px] border-ink bg-cherry p-3 font-bold text-white">{errText(error)}</p>}
+        {error && <p className="rounded-2xl border-[3px] border-edge bg-cherry p-3 font-bold text-white">{errText(error)}</p>}
         <button className="btn btn-primary w-full" disabled={!canSave || busy}>
           {busy ? <Spinner /> : <Check className="size-5" strokeWidth={3} />} {busy ? t("saving") : t("save")}
         </button>
@@ -209,7 +240,14 @@ export function SettingsSummary({ settings, onEdit }: { settings: RoomSettings; 
           </button>
         ))}
       </div>
-      {settings.note && <p className="mt-3 rounded-2xl border-2 border-dashed border-ink/40 px-3 py-2 font-hand text-xl break-words">&ldquo;{settings.note}&rdquo;</p>}
+      <button type="button" onClick={onEdit} className={`tile lift mt-3 flex w-full min-w-0 items-center gap-3 p-3 text-left ${settings.password ? "bg-butter" : "bg-sky"}`}>
+        {settings.password ? <LockKeyhole className="size-6 shrink-0" strokeWidth={2.5} /> : <LockKeyholeOpen className="size-6 shrink-0" strokeWidth={2.5} />}
+        <span className="min-w-0">
+          <span className="block text-xs font-bold text-ink-soft uppercase">{t("tilePassword")}</span>
+          <span className="block truncate font-display leading-tight font-semibold">{settings.password ?? t("tileOpen")}</span>
+        </span>
+      </button>
+      {settings.note && <p className="mt-3 rounded-2xl border-2 border-dashed border-edge/40 px-3 py-2 font-hand text-xl break-words">&ldquo;{settings.note}&rdquo;</p>}
     </div>
   );
 }
@@ -295,7 +333,7 @@ export function ManualActions({
 }) {
   const t = useTranslations("setup");
   return (
-    <div className="@container mt-3 border-t-2 border-dashed border-ink/25 pt-3">
+    <div className="@container mt-3 border-t-2 border-dashed border-edge/25 pt-3">
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -340,7 +378,7 @@ export function PlayerQrSheet({ player, link, onClose }: { player: HostPlayer | 
         <div className="text-center">
           <Avatar id={player.avatar} size={72} className="mx-auto" />
           <p className="mt-2 font-display text-2xl font-bold">{player.name}</p>
-          <div className="qr-paper mx-auto mt-4 w-fit rounded-3xl border-[3px] border-ink p-4 shadow-pop">
+          <div className="qr-paper mx-auto mt-4 w-fit rounded-3xl border-[3px] border-edge p-4 shadow-pop">
             <QRCodeSVG value={link} size={240} fgColor="#231b16" />
           </div>
           <p className="mt-4 font-hand text-xl">{t("qrNote", { name: player.name })}</p>
@@ -407,7 +445,7 @@ export function RuleSheet({ open, onClose, token, players, onAdded }: { open: bo
       />
       <p className="label mt-2">{t("ruleCantDraw")}</p>
       <Picker players={players} value={b} onPick={setB} exclude={a} />
-      <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl border-[3px] border-ink bg-white p-3">
+      <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl border-[3px] border-edge bg-white p-3">
         <div>
           <p className="font-bold">{t("bothWays")}</p>
           <p className="text-sm font-semibold text-ink-soft">{t("bothWaysHint")}</p>
@@ -462,7 +500,7 @@ export function RulesSection({
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, x: 30 }}
-              className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border-[3px] border-ink bg-white p-2.5 pl-3 shadow-pop-sm"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border-[3px] border-edge bg-white p-2.5 pl-3 shadow-pop-sm"
             >
               <Avatar id={avatar(r.a)} size={30} alive={false} />
               <span className="font-bold">{name(r.a)}</span>
@@ -499,7 +537,7 @@ function DrawCheck({ issues, count }: { issues: ReturnType<typeof drawIssues>; c
   return (
     <motion.div
       layout
-      className={`mt-5 flex gap-3 rounded-2xl border-[3px] border-ink p-3 shadow-pop-sm ${ok ? "bg-mint" : "bg-cherry text-white"}`}
+      className={`mt-5 flex gap-3 rounded-2xl border-[3px] border-edge p-3 shadow-pop-sm ${ok ? "bg-mint" : "bg-cherry text-white"}`}
       role="status"
       aria-live="polite"
     >

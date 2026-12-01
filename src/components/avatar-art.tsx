@@ -21,15 +21,30 @@ export function shade(hex: string, amt: number) {
 
 /* ---------- shared face parts ---------- */
 
+/** Open eyes blink (.pr-eye) and glance (.pr-look); the ^^ pair shows while an avatar is happy (.pr-happy). */
 const Eyes = ({ y = 52, dx = 10, s = 1, light = false }: { y?: number; dx?: number; s?: number; light?: boolean }) => (
   <g>
-    {[50 - dx, 50 + dx].map((x) => (
-      <g key={x} className="pr-eye">
-        {light && <ellipse cx={x} cy={y} rx={4.6 * s} ry={5.4 * s} fill="#fff" />}
-        <ellipse cx={x} cy={y} rx={3.6 * s} ry={4.4 * s} fill={INK} />
-        <circle cx={x - 1.2 * s} cy={y - 1.6 * s} r={1.4 * s} fill="#fff" />
-      </g>
-    ))}
+    <g className="pr-look">
+      {[50 - dx, 50 + dx].map((x) => (
+        <g key={x} className="pr-eye">
+          {light && <ellipse cx={x} cy={y} rx={4.6 * s} ry={5.4 * s} fill="#fff" />}
+          <ellipse cx={x} cy={y} rx={3.6 * s} ry={4.4 * s} fill={INK} />
+          <circle cx={x - 1.2 * s} cy={y - 1.6 * s} r={1.4 * s} fill="#fff" />
+        </g>
+      ))}
+    </g>
+    <g className="pr-eye-happy">
+      {[50 - dx, 50 + dx].map((x) => (
+        <path
+          key={x}
+          d={`M${x - 4 * s} ${y + 1.5 * s} q${4 * s} ${-6.5 * s} ${8 * s} 0`}
+          stroke={light ? "#fff" : INK}
+          strokeWidth={2.6 * s}
+          fill="none"
+          strokeLinecap="round"
+        />
+      ))}
+    </g>
   </g>
 );
 

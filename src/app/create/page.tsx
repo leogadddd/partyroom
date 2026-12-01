@@ -75,7 +75,7 @@ function CreateRoom() {
       <TopBar back="/" title={t("title")} />
 
       <h2 className="mt-2 mb-3 font-display text-2xl font-semibold">{t("pickGame")}</h2>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pt-3 pb-4 md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0">
+      <div className="grid grid-cols-4 gap-2.5 pt-2 pb-4 md:gap-4">
         {GAMES.map((g) => {
           const selected = game === g.id;
           return (
@@ -84,18 +84,18 @@ function CreateRoom() {
               disabled={!g.live}
               onClick={() => setGame(g.id)}
               aria-pressed={selected}
-              className={`tile relative w-32 shrink-0 snap-start p-2.5 text-left md:w-auto ${g.tile} ${g.live ? "lift" : ""} disabled:opacity-50 ${selected ? "ring-4 ring-orange ring-offset-2 ring-offset-cream" : ""}`}
+              className={`tile relative min-w-0 p-1.5 text-center md:p-2.5 md:text-left ${g.tile} ${g.live ? "lift" : ""} disabled:opacity-50 ${selected ? "ring-4 ring-orange ring-offset-2 ring-offset-cream" : ""}`}
             >
               {selected && (
-                <span className="absolute -top-2.5 -right-2.5 flex size-7 items-center justify-center rounded-full border-[3px] border-ink bg-orange text-white">
+                <span className="absolute -top-2 -right-2 z-10 flex size-6 md:-top-2.5 md:-right-2.5 md:size-7 items-center justify-center rounded-full border-[3px] border-edge bg-orange text-white">
                   <Check className="size-4" strokeWidth={4} />
                 </span>
               )}
               <div className="flex justify-center">
-                <Avatar id={g.avatar} size={64} tile={false} bob={selected} />
+                <Avatar id={g.avatar} size={56} tile={false} bob={selected} />
               </div>
-              <p className="font-display leading-tight font-semibold">{tg(`${g.id}.name`)}</p>
-              {!g.live && <p className="font-hand text-sm">{t("soon")}</p>}
+              <p className="font-display text-xs leading-tight font-semibold break-words md:text-base">{tg(`${g.id}.name`)}</p>
+              {!g.live && <p className="font-hand text-xs md:text-sm">{t("soon")}</p>}
             </button>
           );
         })}
@@ -131,7 +131,7 @@ function CreateRoom() {
                 <input id="host-name" className="input" maxLength={20} placeholder={t("yourNamePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
               </div>
             )}
-            <p className="rounded-2xl border-2 border-dashed border-ink/40 p-3 text-sm font-semibold text-ink-soft">{t("laterNote")}</p>
+            <p className="rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft">{t("laterNote")}</p>
           </div>
           {hostPlays && (
             <div>
@@ -141,7 +141,7 @@ function CreateRoom() {
           )}
         </section>
 
-        {error && <p className="mt-4 rounded-2xl border-[3px] border-ink bg-cherry p-3 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
+        {error && <p className="mt-4 rounded-2xl border-[3px] border-edge bg-cherry p-3 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
 
         <button className="btn btn-primary mt-6 h-16 w-full text-xl md:ml-auto md:flex md:w-80" disabled={!canSubmit || busy}>
           {busy ? <Spinner className="size-6" /> : <Gift className="size-6" strokeWidth={2.5} />} {busy ? t("creating") : t("submit")}
@@ -155,7 +155,7 @@ function CreateRoom() {
 
 export default function CreatePage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading size="md" />}>
       <CreateRoom />
     </Suspense>
   );
