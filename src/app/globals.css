@@ -160,14 +160,17 @@
 
 /* ---------- life: idle motion and hover ---------- */
 
+/* Avatars are images: blinking flashes an eyes-shut copy on top (opacity only, so it's cheap). */
 @keyframes pr-blink {
   0%,
-  93%,
+  94%,
+  98.5%,
   100% {
-    transform: scaleY(1);
+    opacity: 0;
   }
-  96% {
-    transform: scaleY(0.1);
+  95%,
+  97.5% {
+    opacity: 1;
   }
 }
 @keyframes pr-bob {
@@ -211,13 +214,12 @@
   }
 }
 
-.pr-alive .pr-eye {
-  transform-box: fill-box;
-  transform-origin: center;
+.pr-blink {
+  opacity: 0;
   animation: pr-blink var(--blink, 5s) infinite;
   animation-delay: var(--blink-delay, 0s);
 }
-/* Alive: a slow breathe and the odd sideways glance, on top of blinking. */
+/* Alive: a slow breathe from the feet up. */
 @keyframes pr-breathe {
   0%,
   100% {
@@ -227,40 +229,10 @@
     transform: scale(1.015, 1.035);
   }
 }
-@keyframes pr-glance {
-  0%,
-  40%,
-  62%,
-  100% {
-    transform: translateX(0);
-  }
-  44%,
-  58% {
-    transform: translateX(2.2px);
-  }
-  78%,
-  86% {
-    transform: translateX(-2px);
-  }
-}
-.pr-alive .pr-breathe {
-  transform-box: view-box;
+.pr-breathe {
   transform-origin: 50% 100%;
   animation: pr-breathe var(--breathe, 3.4s) ease-in-out infinite;
   animation-delay: var(--blink-delay, 0s);
-}
-.pr-alive .pr-look {
-  animation: pr-glance var(--look, 9s) ease-in-out infinite;
-  animation-delay: var(--look-delay, 0s);
-}
-.pr-eye-happy {
-  display: none;
-}
-.pr-happy .pr-eye-happy {
-  display: inline;
-}
-.pr-happy .pr-look {
-  display: none;
 }
 .pr-bob {
   animation: pr-bob 3.2s ease-in-out infinite;
