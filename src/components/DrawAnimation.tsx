@@ -65,7 +65,7 @@ export function DrawAnimation({
 
   return (
     <motion.div
-      className="paper fixed inset-0 z-[65] flex flex-col items-center justify-center overflow-hidden"
+      className="paper fixed inset-0 z-[65] flex h-dvh flex-col items-center justify-center overflow-hidden py-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       role="dialog"
@@ -74,7 +74,8 @@ export function DrawAnimation({
     >
       <Confetti active={phase === "done"} count={90} />
 
-      <div className="relative h-[60vh] w-full max-w-lg">
+      {/* dvh, not vh: on phones vh counts the space under the browser bars, which pushed the ending off-screen. */}
+      <div className="relative h-[min(50dvh,28rem)] w-full max-w-lg shrink">
         {players.map((p, i) => {
           const angle = (i / players.length) * Math.PI - Math.PI;
           const sx = Math.cos(angle) * 160;
@@ -96,7 +97,7 @@ export function DrawAnimation({
         {/* top hat */}
         <motion.svg
           viewBox="0 0 200 170"
-          className="absolute bottom-0 left-1/2 w-56 -translate-x-1/2"
+          className="absolute bottom-0 left-1/2 w-44 -translate-x-1/2 sm:w-56"
           animate={phase === "shake" ? { rotate: [0, -8, 8, -6, 6, 0], y: [0, -6, 0, -4, 0] } : phase === "done" ? { y: [0, -16, 0] } : {}}
           transition={phase === "shake" ? { duration: 1.1, repeat: Infinity } : { duration: 0.5 }}
           aria-hidden
@@ -111,14 +112,14 @@ export function DrawAnimation({
         <Doodle kind="sparkle" color="#4169f0" className="absolute right-[20%] bottom-40 size-9" />
       </div>
 
-      <div className="mt-6 h-36 px-4 text-center">
+      <div className="mt-4 min-h-36 shrink-0 px-4 text-center">
         {phase !== "done" ? (
           <p className="font-display text-3xl font-semibold">{phase === "fly" ? t("intoHat") : t("shuffling")}</p>
         ) : finale ? (
           finale
         ) : (
           <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
-            <h2 className="font-display text-5xl font-bold">{t("done")}</h2>
+            <h2 className="font-display text-4xl font-bold sm:text-5xl">{t("done")}</h2>
             <div className="mt-2">
               <Sticker tilt={-4} color="bg-lilac">
                 {t("doneSticker")}

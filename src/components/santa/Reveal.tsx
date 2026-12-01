@@ -34,6 +34,13 @@ export function useLocalFlag(key: string): [boolean, (v: boolean) => void] {
   ];
 }
 
+/** Set a per-link flag without re-rendering (the next visit reads it). */
+export function rememberFlag(key: string) {
+  try {
+    localStorage.setItem(key, "1");
+  } catch {}
+}
+
 /** The player's match: tap the gift to unwrap, then a hide toggle for showing the phone around. */
 export function Reveal({
   token,
