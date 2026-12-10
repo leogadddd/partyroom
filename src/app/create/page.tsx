@@ -213,7 +213,7 @@ function CreateRoom() {
         </form>
       </div>
 
-      <SaveHostLinkSheet hostToken={created?.hostToken ?? null} onOpen={(h) => router.push(`/h/${h}`)} />
+      <SaveHostLinkSheet hostToken={created?.hostToken ?? null} code={created?.code} onOpen={(h) => router.push(`/h/${h}`)} />
     </Phone>
   );
 }

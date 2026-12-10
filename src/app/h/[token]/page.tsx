@@ -48,7 +48,7 @@ function HostDashboard() {
   const tdash = useTranslations("dashboard");
   const router = useRouter();
   const [copying, setCopying] = useState(false);
-  const [newRoom, setNewRoom] = useState<string | null>(null);
+  const [newRoom, setNewRoom] = useState<{ hostToken: string; code: string } | null>(null);
   const ts = useTranslations("setup");
   const ttv = useTranslations("tv");
   const tready = useTranslations("ready");
@@ -107,7 +107,7 @@ function HostDashboard() {
     const me = players.find((p) => p.isHost);
     saveSeat({ kind: "host", token: c.hostToken, code: c.code, eventName: room.eventName, expiresAt: c.expiresAt });
     if (c.playerToken && me) saveSeat({ kind: "player", token: c.playerToken, code: c.code, eventName: room.eventName, name: me.name, avatar: me.avatar, expiresAt: c.expiresAt });
-    setNewRoom(c.hostToken);
+    setNewRoom({ hostToken: c.hostToken, code: c.code });
   }
   async function draw() {
     setConfirmDraw(false);
@@ -415,8 +415,9 @@ function HostDashboard() {
       )}
 
       <SaveHostLinkSheet
-        key={`new-room-${newRoom ?? "none"}`}
-        hostToken={newRoom}
+        key={`new-room-${newRoom?.hostToken ?? "none"}`}
+        hostToken={newRoom?.hostToken ?? null}
+        code={newRoom?.code}
         title={tdash("newRoomTitle")}
         intro={tdash("newRoomBody")}
         onOpen={(h) => {

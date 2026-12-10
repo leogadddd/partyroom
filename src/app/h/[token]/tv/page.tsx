@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ExternalLink, EyeOff, Gamepad2, LockKeyhole, Maximize, Smartphone, X } from "lucide-react";
+import { ExternalLink, EyeOff, Gamepad2, LockKeyhole, Maximize, Play, Smartphone, Volume2, X } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
 import { ToolStage } from "@/components/tools/ToolStage";
+import { GAMES } from "@/lib/games";
 import { isToolId } from "@/lib/tools";
 import { REACTIONS, ReactionFloats, useReactionFloats } from "@/components/Reactions";
 import { Loading, RoomEnded } from "@/components/RoomEnded";
@@ -300,24 +301,92 @@ function TvScreen() {
       </Sheet>
 
       {/* Browsers keep audio and full screen locked until someone clicks on this window. */}
-      <AnimatePresence>
-        {!started && (
-          <motion.div exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-cream/70 backdrop-blur-sm">
-            <motion.button
-              onClick={start}
-              initial={{ scale: 0.8 }}
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity }}
-              className="btn btn-primary h-24 px-12 text-4xl"
-              autoFocus
-            >
-              {t("start")}
-            </motion.button>
-            <p className="absolute bottom-16 text-xl font-bold text-ink-soft">{t("startHint")}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{!started && <StartGate eventName={room.eventName} gameType={room.gameType} code={room.code} onStart={start} />}</AnimatePresence>
     </main>
+  );
+}
+
+/**
+ * The title card before the show: browsers need one click before sound and full
+ * screen, so make that click feel like curtains going up, not a dimmed page.
+ */
+function StartGate({ eventName, gameType, code, onStart }: { eventName: string; gameType: string; code: string; onStart: () => void }) {
+  const t = useTranslations("tv");
+  const tg = useTranslations("games");
+  const game = GAMES.find((g) => g.id === gameType) ?? GAMES[0];
+
+  // Any key starts it too: handy with a remote or a wireless keyboard.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      onStart();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStart]);
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal
+      aria-labelledby="tv-start-title"
+      onClick={onStart}
+      exit={{ opacity: 0, scale: 1.06 }}
+      transition={{ duration: 0.35, ease: "easeIn" }}
+      className="paper fixed inset-0 z-[80] flex cursor-pointer flex-col items-center justify-center overflow-hidden px-8 text-center"
+    >
+      <div aria-hidden className="pr-sunburst pointer-events-none absolute top-1/2 left-1/2 size-[180vmax] -translate-x-1/2 -translate-y-1/2 opacity-60" />
+      <FloatingDoodles screen />
+
+      <motion.div
+        initial={{ y: 40, opacity: 0, scale: 0.6 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: "spring", stiffness: 200, damping: 14 }}
+        className={`relative flex size-56 items-center justify-center rounded-full border-[4px] border-edge shadow-pop-lg ${game.tile}`}
+      >
+        <Avatar id={game.avatar} size={180} tile={false} bob />
+      </motion.div>
+
+      <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15, type: "spring", stiffness: 220, damping: 18 }} className="relative mt-8">
+        <Sticker tilt={-4} className="text-2xl">
+          {tg(`${game.id}.name`)}
+        </Sticker>
+        <h1 id="tv-start-title" className="mt-4 max-w-[18ch] font-display text-6xl leading-tight font-bold xl:text-8xl">
+          {eventName}
+        </h1>
+        <p className="mt-4 inline-flex items-center gap-3 rounded-full border-[3px] border-edge bg-white px-5 py-2 font-display text-2xl font-bold shadow-pop-sm">
+          <span className="text-base font-bold tracking-widest text-ink-soft uppercase">{t("roomCode")}</span> {code}
+        </p>
+      </motion.div>
+
+      <motion.button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onStart();
+        }}
+        initial={{ y: 30, opacity: 0 }}
+        animate={{ y: 0, opacity: 1, scale: [1, 1.05, 1] }}
+        transition={{ y: { delay: 0.3 }, opacity: { delay: 0.3 }, scale: { duration: 1.6, repeat: Infinity, delay: 0.8 } }}
+        className="btn btn-primary relative mt-10 h-24 px-14 text-4xl"
+        autoFocus
+      >
+        <Play className="size-9 fill-current" strokeWidth={2.5} /> {t("start")}
+      </motion.button>
+
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="relative mt-6 flex items-center gap-4 text-xl font-bold text-ink-soft">
+        <span className="flex items-center gap-2">
+          <Volume2 className="size-6" strokeWidth={2.5} /> {t("startSound")}
+        </span>
+        <span aria-hidden>·</span>
+        <span className="flex items-center gap-2">
+          <Maximize className="size-6" strokeWidth={2.5} /> {t("startFull")}
+        </span>
+        <span aria-hidden>·</span>
+        <span>{t("startKey")}</span>
+      </motion.p>
+    </motion.div>
   );
 }
 

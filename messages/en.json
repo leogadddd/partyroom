@@ -506,7 +506,10 @@
   },
   "tv": {
     "start": "Start the show",
-    "startHint": "Click once to turn on sound and go full screen",
+    "startSound": "Sound on",
+    "startFull": "Full screen",
+    "startKey": "or press any key",
+    "roomCode": "Room",
     "secret": "secret santa",
     "joinTitle": "join the party!",
     "scan": "Scan with your camera, or go to {site} and type",
@@ -541,7 +544,9 @@
     "openControls": "Open my controls",
     "tvHere": "Use this screen as the TV",
     "tvLater": "You can open TV mode anytime from your controls.",
-    "banner": "Save this link: it's the only way back to your host controls."
+    "banner": "Save this link: it's the only way back to your host controls.",
+    "inviteTitle": "Invite your guests with this link",
+    "inviteCopy": "Copy join link"
   },
   "tools": {
     "nothingYet": "Ready when you are!",

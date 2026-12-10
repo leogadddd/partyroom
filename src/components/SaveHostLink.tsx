@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Gamepad2, LockKeyhole, Tv } from "lucide-react";
+import { Gamepad2, LockKeyhole, Tv, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore } from "react";
@@ -20,11 +20,14 @@ const noSubscribe = () => () => {};
 
 export function SaveHostLinkSheet({
   hostToken,
+  code,
   title,
   intro,
   onOpen,
 }: {
   hostToken: string | null;
+  /** Room code, for the guests' join link. */
+  code?: string | null;
   title?: string;
   intro?: string;
   /** Open the host controls on this device. */
@@ -46,6 +49,7 @@ export function SaveHostLinkSheet({
   if (!hostToken || !origin) return null;
   const hostLink = `${origin}/h/${hostToken}`;
   const tvHref = `/h/${hostToken}/tv`;
+  const joinUrl = code ? `${origin}/j/${code}` : null;
 
   return (
     <motion.div
@@ -79,6 +83,22 @@ export function SaveHostLinkSheet({
           <p className="min-w-48 flex-1 font-bold">{t("banner")}</p>
           <CopyButton text={hostLink} label={t("copy")} className="btn btn-sm btn-dark shrink-0" />
         </motion.div>
+
+        {joinUrl && (
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.12 }}
+            className="mx-auto mt-3 flex w-full max-w-xl flex-wrap items-center gap-3 rounded-2xl border-[3px] border-edge bg-white px-4 py-3 shadow-pop-sm"
+          >
+            <UserPlus className="size-6 shrink-0" strokeWidth={2.5} />
+            <div className="min-w-48 flex-1">
+              <p className="font-bold">{t("inviteTitle")}</p>
+              <p className="truncate text-sm font-semibold text-ink-soft">{joinUrl.replace(/^https?:\/\//, "")}</p>
+            </div>
+            <CopyButton text={joinUrl} label={t("inviteCopy")} className="btn btn-sm shrink-0" />
+          </motion.div>
+        )}
 
         <motion.div
           initial={{ y: 30, opacity: 0 }}
