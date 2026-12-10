@@ -17,7 +17,7 @@ type Who = { id: string; name: string; avatar: string };
  * `bare` drops the full-screen backdrop, for a parent that owns the stage.
  */
 export function DrawAnimation({
-  players,
+  players: cast,
   onDone,
   confirmed = true,
   finale,
@@ -30,6 +30,10 @@ export function DrawAnimation({
   bare?: boolean;
 }) {
   const t = useTranslations("draw");
+  // Freeze who's in the hat when the show starts. Screens refetch the room on
+  // every live ping, and a fresh players array used to restart the timeline
+  // over and over, leaving the TV stuck on "Shuffling…".
+  const [players] = useState(cast);
   const [phase, setPhase] = useState<"fly" | "shake" | "done">("fly");
   // Cap the fly-in so big rooms don't take forever.
   const step = Math.min(0.35, 4 / Math.max(players.length, 1));
