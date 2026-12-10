@@ -427,17 +427,44 @@ function Picker({ players, value, onPick, exclude }: { players: HostPlayer[]; va
   );
 }
 
+/** Same row of faces, but any number can be picked. */
+function MultiPicker({ players, value, onChange, exclude }: { players: HostPlayer[]; value: string[]; onChange: (ids: string[]) => void; exclude?: string | null }) {
+  return (
+    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pt-1 pb-2" role="group">
+      {players
+        .filter((p) => p.id !== exclude)
+        .map((p) => {
+          const on = value.includes(p.id);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              aria-label={p.name}
+              onClick={() => onChange(on ? value.filter((id) => id !== p.id) : [...value, p.id])}
+              className={`flex w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-xl p-1 transition-colors ${on ? "bg-orange/25" : ""}`}
+            >
+              <Avatar id={p.avatar} size={48} ring={on} alive={false} />
+              <span className="w-full truncate text-center text-xs font-bold">{p.name}</span>
+            </button>
+          );
+        })}
+    </div>
+  );
+}
+
 export function RuleSheet({ open, onClose, token, players, onAdded }: { open: boolean; onClose: () => void; token: string; players: HostPlayer[]; onAdded: () => void }) {
   const t = useTranslations("setup");
   const errText = useErr();
   const [a, setA] = useState<string | null>(null);
-  const [b, setB] = useState<string | null>(null);
+  const [b, setB] = useState<string[]>([]);
   const [both, setBoth] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function add() {
-    if (!a || !b) return;
+    if (!a || !b.length) return;
     setBusy(true);
     setError(null);
     const res = await api(`/api/h/${token}/rules`, { method: "POST", body: { a, b, both } });
@@ -454,11 +481,14 @@ export function RuleSheet({ open, onClose, token, players, onAdded }: { open: bo
         value={a}
         onPick={(id) => {
           setA(id);
-          if (b === id) setB(null);
+          setB(b.filter((x) => x !== id));
         }}
       />
-      <p className="label mt-2">{t("ruleCantDraw")}</p>
-      <Picker players={players} value={b} onPick={setB} exclude={a} />
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <p className="label">{t("ruleCantDraw")}</p>
+        <p className="text-xs font-bold text-ink-soft">{t("rulePickMany")}</p>
+      </div>
+      <MultiPicker players={players} value={b} onChange={setB} exclude={a} />
       <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl border-[3px] border-edge bg-white p-3">
         <div>
           <p className="font-bold">{t("bothWays")}</p>
@@ -467,8 +497,8 @@ export function RuleSheet({ open, onClose, token, players, onAdded }: { open: bo
         <Toggle on={both} onChange={setBoth} label={t("bothWays")} />
       </div>
       {error && <p className="mt-3 text-sm font-bold text-cherry">{errText(error)}</p>}
-      <button type="button" className="btn btn-primary mt-4 w-full" disabled={!a || !b || busy} onClick={add}>
-        {busy ? <Spinner /> : <Plus className="size-5" strokeWidth={3} />} {t("addRuleButton")}
+      <button type="button" className="btn btn-primary mt-4 w-full" disabled={!a || !b.length || busy} onClick={add}>
+        {busy ? <Spinner /> : <Plus className="size-5" strokeWidth={3} />} {t("addRuleButton", { count: Math.max(b.length, 1) })}
       </button>
     </Sheet>
   );
