@@ -35,7 +35,9 @@ export const metadata: Metadata = {
   ],
   category: "games",
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  openGraph: { type: "website", siteName: "Partyroom", url: "/", title, description, locale: "en_US" },
+  // No url here: every page would inherit it, and Messenger/Facebook open og:url when the preview card is tapped,
+  // so private /p and /h links would send people to the home page. Public pages set their own.
+  openGraph: { type: "website", siteName: "Partyroom", title, description, locale: "en_US" },
   twitter: { card: "summary_large_image", title, description },
   formatDetection: { telephone: false },
 };
