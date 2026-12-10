@@ -3,6 +3,8 @@
  * route later. Prefers one big circle; falls back to any valid assignment.
  */
 
+import { LIMITS } from "@/lib/santa";
+
 export type Rule = { a: string; b: string; both: boolean };
 
 function allowedMap(ids: string[], rules: Rule[]) {
@@ -86,7 +88,7 @@ function oneCircle(ids: string[], allowed: Map<string, string[]>, budget = 20_00
 }
 
 export function drawNames(ids: string[], rules: Rule[]) {
-  if (ids.length < 3) return null;
+  if (ids.length < LIMITS.minPlayers) return null;
   const allowed = allowedMap(ids, rules);
   return oneCircle(ids, allowed) ?? anyAssignment(ids, allowed);
 }
@@ -97,7 +99,7 @@ export type DrawIssue = { code: "too_few"; count: number } | { code: "cant_give"
 export function drawIssues(players: { id: string; name: string }[], rules: Rule[]): DrawIssue[] {
   const ids = players.map((p) => p.id);
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "?";
-  if (ids.length < 3) return [{ code: "too_few", count: ids.length }];
+  if (ids.length < LIMITS.minPlayers) return [{ code: "too_few", count: ids.length }];
   const allowed = allowedMap(ids, rules);
   const issues: DrawIssue[] = [];
   for (const g of ids) if (allowed.get(g)!.length === 0) issues.push({ code: "cant_give", name: name(g) });
@@ -110,7 +112,7 @@ export function drawIssues(players: { id: string; name: string }[], rules: Rule[
 export function drawProblems(players: { id: string; name: string }[], rules: Rule[]) {
   return drawIssues(players, rules).map((i) =>
     i.code === "too_few"
-      ? `You need at least 3 players to draw. You have ${i.count}.`
+      ? `You need at least ${LIMITS.minPlayers} players to draw. You have ${i.count}.`
       : i.code === "cant_give"
         ? `Too many rules on ${i.name}: they can't give to anyone.`
         : i.code === "cant_receive"

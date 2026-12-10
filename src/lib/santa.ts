@@ -3,7 +3,10 @@
 export const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "PHP", "SGD", "JPY", "INR", "MXN", "BRL", "ZAR", "CHF", "SEK", "NOK", "DKK", "PLN"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-export const LIMITS = { note: 200, budgetMax: 1_000_000, minPlayers: 3, wishTitle: 60, wishNote: 140, wishUrl: 500, wishes: 3 } as const;
+/** Two players is no secret, but it's handy for trying the draw show locally. */
+const MIN_PLAYERS = process.env.NODE_ENV === "production" ? 3 : 2;
+
+export const LIMITS = { note: 200, budgetMax: 1_000_000, minPlayers: MIN_PLAYERS, wishTitle: 60, wishNote: 140, wishUrl: 500, wishes: 3 } as const;
 
 /** http(s) links only, as the PRD asks. Empty is fine (links are optional). */
 export function isWishUrl(u: string) {

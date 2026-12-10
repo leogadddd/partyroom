@@ -307,7 +307,7 @@
     "readyBody": "{count} players, and the rules work out. Draw whenever everyone's in.",
     "blockedTitle": "Can't draw yet",
     "issues": {
-      "too_few": "You need at least 3 players to draw. You have {count}.",
+      "too_few": "You need at least {min} players to draw. You have {count}.",
       "cant_give": "Too many rules on {name}: they can't give to anyone.",
       "cant_receive": "Too many rules on {name}: nobody can give to them.",
       "no_pairing": "These rules leave no way to pair everyone. Try removing a rule."

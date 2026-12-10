@@ -564,7 +564,7 @@ function DrawCheck({ issues, count }: { issues: ReturnType<typeof drawIssues>; c
           <ul className="text-sm font-bold">
             {issues.map((i, n) => (
               <li key={n}>
-                {i.code === "too_few" ? t("issues.too_few", { count: i.count }) : i.code === "no_pairing" ? t("issues.no_pairing") : t(`issues.${i.code}`, { name: i.name })}
+                {i.code === "too_few" ? t("issues.too_few", { count: i.count, min: LIMITS.minPlayers }) : i.code === "no_pairing" ? t("issues.no_pairing") : t(`issues.${i.code}`, { name: i.name })}
               </li>
             ))}
           </ul>

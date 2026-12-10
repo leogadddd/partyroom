@@ -14,17 +14,20 @@ type Who = { id: string; name: string; avatar: string };
  * `confirmed` lets the real draw request finish before we celebrate; until then
  * the hat keeps shaking. `finale` replaces the default "back" ending, so each
  * screen can end the show its own way (players go on to open their gift).
+ * `bare` drops the full-screen backdrop, for a parent that owns the stage.
  */
 export function DrawAnimation({
   players,
   onDone,
   confirmed = true,
   finale,
+  bare = false,
 }: {
   players: Who[];
   onDone?: () => void;
   confirmed?: boolean;
   finale?: ReactNode;
+  bare?: boolean;
 }) {
   const t = useTranslations("draw");
   const [phase, setPhase] = useState<"fly" | "shake" | "done">("fly");
@@ -65,11 +68,11 @@ export function DrawAnimation({
 
   return (
     <motion.div
-      className="paper fixed inset-0 z-[65] flex h-dvh flex-col items-center justify-center overflow-hidden py-6"
-      initial={{ opacity: 0 }}
+      className={bare ? "flex w-full flex-col items-center" : "paper fixed inset-0 z-[65] flex h-dvh flex-col items-center justify-center overflow-hidden py-6"}
+      initial={bare ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      role="dialog"
-      aria-modal
+      role={bare ? undefined : "dialog"}
+      aria-modal={bare ? undefined : true}
       aria-live="polite"
     >
       <Confetti active={phase === "done"} count={90} />

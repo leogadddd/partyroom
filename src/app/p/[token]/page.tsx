@@ -167,8 +167,10 @@ function PlayerPage() {
   return (
     <Phone size="md" fit className="pr-enter">
       <ReactionFloats floats={reactions.floats} />
-      {showing && (
+      <AnimatePresence>
+        {showing && (
         <DrawShow
+          key="show"
           players={players}
           match={view.match}
           skipHat={skipHat || sawHat}
@@ -177,6 +179,7 @@ function PlayerPage() {
           onClose={() => setOpened(true)}
         />
       )}
+      </AnimatePresence>
       <TopBar
         title={room.eventName}
         toggles={false}

@@ -59,33 +59,14 @@ export function DrawShow({
     } else setStage("opening");
   }
 
-  if (stage === "hat")
-    return (
-      <DrawAnimation
-        players={players}
-        finale={
-          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
-            <h2 className="font-display text-4xl font-bold sm:text-5xl">{t("drawn")}</h2>
-            <button
-              className="btn btn-primary mt-4 h-16 px-8 text-xl"
-              onClick={() => {
-                onHatDone?.();
-                setStage("gift");
-              }}
-              autoFocus
-            >
-              <Gift className="size-6" strokeWidth={2.5} /> {t("yourGift")}
-            </button>
-          </motion.div>
-        }
-      />
-    );
-
+  // One stage for the whole show: the backdrop never changes, only what's on it,
+  // so the hat sinking and the gift rising read as one scene.
   return (
     <motion.div
       className="paper fixed inset-0 z-[66] flex h-dvh flex-col items-center justify-center overflow-hidden px-6 py-6 text-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.35 } }}
       role="dialog"
       aria-modal
       aria-live="polite"
@@ -96,8 +77,37 @@ export function DrawShow({
       <Doodle kind="burst" color="#ff962e" className="absolute bottom-[16%] left-[16%] size-11" />
 
       <AnimatePresence mode="wait">
-        {stage !== "match" ? (
-          <motion.div key="gift" exit={{ opacity: 0, scale: 1.2, transition: { duration: 0.2 } }} className="flex flex-col items-center">
+        {stage === "hat" ? (
+          <motion.div key="hat" className="flex w-full flex-col items-center" exit={{ y: "40vh", opacity: 0, transition: { duration: 0.35, ease: "easeIn" } }}>
+            <DrawAnimation
+              bare
+              players={players}
+              finale={
+                <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
+                  <h2 className="font-display text-4xl font-bold sm:text-5xl">{t("drawn")}</h2>
+                  <button
+                    className="btn btn-primary mt-4 h-16 px-8 text-xl"
+                    onClick={() => {
+                      onHatDone?.();
+                      setStage("gift");
+                    }}
+                    autoFocus
+                  >
+                    <Gift className="size-6" strokeWidth={2.5} /> {t("yourGift")}
+                  </button>
+                </motion.div>
+              }
+            />
+          </motion.div>
+        ) : stage !== "match" ? (
+          <motion.div
+            key="gift"
+            initial={{ y: "30vh", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 220, damping: 18 }}
+            exit={{ opacity: 0, scale: 1.2, transition: { duration: 0.2 } }}
+            className="flex flex-col items-center"
+          >
             <Sticker tilt={-6} className="mb-4 text-xl sm:mb-6">
               {t("forYou")}
             </Sticker>
