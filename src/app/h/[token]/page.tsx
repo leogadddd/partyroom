@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { CopyPlus, Crown, Gift, LockKeyhole, Hourglass, MoreHorizontal, Pencil, Settings2, Shuffle, Trash2, Tv, UserPlus } from "lucide-react";
+import { CopyPlus, Crown, Gift, LockKeyhole, Hourglass, MoreHorizontal, Pencil, RotateCcw, Settings2, Shuffle, Trash2, Tv, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -42,6 +42,8 @@ function HostDashboard() {
   const [sheet, setSheet] = useState<null | "settings" | "add" | "rule">(null);
   const [qr, setQr] = useState<HostPlayer | null>(null);
   const [confirmDraw, setConfirmDraw] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [tab, setTab] = useState<"invite" | "people" | "setup">("invite");
   const [drawing, setDrawing] = useState<null | { players: HostPlayer[]; confirmed: boolean }>(null);
   const td = useTranslations("draw");
@@ -120,6 +122,15 @@ function HostDashboard() {
       toast.show(te.has(res.error) ? te(res.error) : te("generic"));
       load();
     }
+  }
+  async function resetDraw() {
+    setResetting(true);
+    const res = await api(`/api/h/${token}/draw`, { method: "DELETE" });
+    setResetting(false);
+    setConfirmReset(false);
+    if (res.ok) toast.show(td("resetDone"));
+    else toast.show(te.has(res.error) ? te(res.error) : te("generic"));
+    load();
   }
   /**
    * TV goes in its own window so this dashboard stays usable. Where the browser
@@ -269,6 +280,9 @@ function HostDashboard() {
                   {copying ? <Spinner className="size-4" /> : <CopyPlus className="size-4" />} {copying ? tdash("copying") : tdash("copy")}
                 </button>
                 <p className="mt-1 text-sm font-semibold text-ink-soft">{tdash("copyHint")}</p>
+                <button className="btn btn-sm mt-3" onClick={() => setConfirmReset(true)}>
+                  <RotateCcw className="size-4" strokeWidth={2.75} /> {td("reset")}
+                </button>
               </section>
             )}
 
@@ -445,6 +459,22 @@ function HostDashboard() {
           </button>
           <button className="btn btn-primary flex-1" onClick={draw}>
             <Shuffle className="size-5" strokeWidth={2.75} /> {td("go")}
+          </button>
+        </div>
+      </Sheet>
+
+      <Sheet open={confirmReset} onClose={() => !resetting && setConfirmReset(false)} title={td("resetTitle")}>
+        <p className="text-lg font-semibold">{td("resetBody")}</p>
+        <ul className="my-4 space-y-1 font-semibold text-ink-soft">
+          <li>• {td("resetNewPairs")}</li>
+          <li>• {td("resetKeeps")}</li>
+        </ul>
+        <div className="flex gap-3">
+          <button className="btn flex-1" disabled={resetting} onClick={() => setConfirmReset(false)}>
+            {td("notYet")}
+          </button>
+          <button className="btn btn-primary flex-1" disabled={resetting} onClick={resetDraw}>
+            {resetting ? <Spinner className="size-5" /> : <RotateCcw className="size-5" strokeWidth={2.75} />} {resetting ? td("resetting") : td("resetGo")}
           </button>
         </div>
       </Sheet>

@@ -39,7 +39,7 @@ function PlayerPage() {
   const [ptab, setPtab] = useState<"match" | "theirs" | "mine">("match");
   const router = useRouter();
   const [opened, setOpened] = useLocalFlag(`partyroom:unwrapped:${token}`);
-  const [sawHat] = useLocalFlag(`partyroom:hat:${token}`);
+  const [sawHat, setSawHat] = useLocalFlag(`partyroom:hat:${token}`);
 
   const load = useCallback(async () => {
     const res = await api<PlayerView>(`/api/p/${token}`);
@@ -61,6 +61,16 @@ function PlayerPage() {
   const reactions = useReactionFloats(view?.players ?? []);
   const sendReaction = useRoomLive(view?.room.id, load, reactions.receive);
   useJoinSound(view?.room.status === "lobby" ? view.players.length : undefined);
+  // The host reset the draw: forget this device's unwrap, so the next draw plays the full show again.
+  const backInLobby = view?.room.status === "lobby";
+  useEffect(() => {
+    if (!backInLobby || !(opened || sawHat)) return;
+    setOpened(false);
+    setSawHat(false);
+    try {
+      localStorage.removeItem(`partyroom:hidden:${token}`);
+    } catch {}
+  }, [backInLobby, opened, sawHat, setOpened, setSawHat, token]);
 
   if (error === "room_ended") return <RoomEnded />;
   if (error === "player_not_found" || error === "not_found") return <RoomEnded kind="missing" />;

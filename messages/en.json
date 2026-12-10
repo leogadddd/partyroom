@@ -336,7 +336,7 @@
     "readyHint": "{count} players ready. Joining closes when you draw.",
     "fixHint": "Fix the problems above to draw.",
     "confirmTitle": "Draw names?",
-    "confirmBody": "This is final. To change players later you'll need a new room.",
+    "confirmBody": "Joining closes. If you need to change players later, you can reset the draw.",
     "confirmPlayers": "{players} players, {rules, plural, =0 {no rules} one {# rule} other {# rules}}",
     "confirmEditable": "Budget, dates and the note stay editable",
     "confirmSecret": "Nobody sees the full list, including you",
@@ -349,8 +349,16 @@
     "doneSticker": "shhh! even you don't know",
     "back": "Back to dashboard",
     "drawnBody": "Joining is closed. Nobody, not even you, can see who drew whom.",
-    "finalNote": "The draw is final, so players can't be renamed or removed.",
-    "openMine": "Open my gift"
+    "finalNote": "Players can't be renamed or removed after the draw. Reset the draw to change them.",
+    "openMine": "Open my gift",
+    "reset": "Reset the draw",
+    "resetTitle": "Reset the draw?",
+    "resetBody": "Everyone's match is thrown away and joining opens again.",
+    "resetNewPairs": "Drawing again makes all-new pairs, so tell anyone who already looked",
+    "resetKeeps": "Players, rules, settings and wishlists stay",
+    "resetGo": "Reset",
+    "resetting": "Resetting…",
+    "resetDone": "Draw reset. Joining is open again."
   },
   "reveal": {
     "secret": "it's a secret",
@@ -468,7 +476,8 @@
     "too_many": "That's too many.",
     "bad_dice": "Pick a die.",
     "bad_list": "Check the list.",
-    "wrong_game": "That doesn't work in this room."
+    "wrong_game": "That doesn't work in this room.",
+    "not_drawn": "Names haven't been drawn yet."
   },
   "avatars": {
     "bear": "Bear",

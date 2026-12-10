@@ -588,6 +588,21 @@ export async function hostDraw(hostToken: string) {
   await pingRoom(room.id, "drawn");
 }
 
+/**
+ * Undo the draw: pairs are deleted and the lobby reopens, so the host can add or
+ * remove people and draw again. Every match changes on the next draw.
+ */
+export async function hostResetDraw(hostToken: string) {
+  const room = await roomByHostToken(hostToken);
+  if (room.game_type !== "santa") throw new AppError("wrong_game", 400);
+  if (room.status !== "drawn") throw new AppError("not_drawn", 409);
+  const { data: result, error } = await db().rpc("reset_draw", { p_room: room.id });
+  if (error) throw error;
+  if (result === "not_drawn") throw new AppError("not_drawn", 409);
+  if (result !== "ok") throw new AppError("server_error", 500);
+  await pingRoom(room.id, "reset");
+}
+
 /* ---------- wishlists ---------- */
 
 const isWishlistLocked = (room: RoomRow) => !!room.settings.wishlistDue && Date.parse(room.settings.wishlistDue) < Date.now();
