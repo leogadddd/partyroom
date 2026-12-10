@@ -282,6 +282,20 @@ function JoinFlow() {
                   <button className="btn btn-primary w-full" disabled={!avatar || busy} onClick={join}>
                     {busy ? t("joining") : t("submit")} {busy ? <Spinner /> : <ArrowRight className="size-5" strokeWidth={3} />}
                   </button>
+                  <p className="mt-2 text-center text-xs font-semibold text-ink-soft">
+                    {t.rich("agreeNote", {
+                      terms: (c) => (
+                        <Link href="/terms" target="_blank" className="underline underline-offset-2">
+                          {c}
+                        </Link>
+                      ),
+                      privacy: (c) => (
+                        <Link href="/privacy" target="_blank" className="underline underline-offset-2">
+                          {c}
+                        </Link>
+                      ),
+                    })}
+                  </p>
                 </div>
               </div>
             )}

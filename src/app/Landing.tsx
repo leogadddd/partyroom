@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Clock, Crown, Gift, Heart, Lock, Plus, QrCode, Smartphone, UserX, Users, X } from "lucide-react";
+import { ArrowRight, Crown, Gift, Heart, Lock, Plus, QrCode, Smartphone, Tv, UserX, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -41,7 +41,7 @@ export default function Landing() {
   ];
   const promises = [
     { icon: UserX, color: "bg-pink", title: tl("promise1Title"), body: tl("promise1Body") },
-    { icon: Clock, color: "bg-lilac", title: tl("promise2Title"), body: tl("promise2Body") },
+    { icon: Tv, color: "bg-lilac", title: tl("promise2Title"), body: tl("promise2Body") },
     { icon: Smartphone, color: "bg-butter", title: tl("promise3Title"), body: tl("promise3Body") },
   ];
 

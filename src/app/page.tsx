@@ -30,7 +30,7 @@ function jsonLd() {
           "Wishlists with links",
           "Exclusion rules so couples don't draw each other",
           "Join with a QR code, no app or account needed",
-          "Rooms delete automatically after 30 days",
+          "TV mode: show the room and the live draw on a big screen",
         ],
         image: new URL("/opengraph-image", url).toString(),
       },

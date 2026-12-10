@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, Eye, EyeOff, Gift, LockKeyhole } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Gift, LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -44,9 +45,10 @@ function CreateRoom() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
   const eventName = typedName ?? (game === "santa" ? t("eventNameDefault") : t("eventNameTools"));
-  const canSubmit = eventName.trim() && (!hostPlays || (name.trim() && avatar));
+  const canSubmit = eventName.trim() && (!hostPlays || (name.trim() && avatar)) && agreed;
 
   async function submit() {
     setBusy(true);
@@ -180,8 +182,31 @@ function CreateRoom() {
                   ) : (
                     <p className="mt-4 rounded-2xl border-2 border-dashed border-edge/40 p-3 text-sm font-semibold text-ink-soft">{t("organiserNote")}</p>
                   )}
+                  <label className="mt-auto flex shrink-0 cursor-pointer items-start gap-3 pt-4 text-sm font-semibold md:mt-6">
+                    <input type="checkbox" className="peer sr-only" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                    <span
+                      aria-hidden
+                      className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg border-[3px] border-edge transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-sun ${agreed ? "bg-orange text-white" : "bg-white"}`}
+                    >
+                      {agreed && <Check className="size-4" strokeWidth={4} />}
+                    </span>
+                    <span>
+                      {t.rich("agree", {
+                        terms: (c) => (
+                          <Link href="/terms" target="_blank" className="underline decoration-2 underline-offset-2">
+                            {c}
+                          </Link>
+                        ),
+                        privacy: (c) => (
+                          <Link href="/privacy" target="_blank" className="underline decoration-2 underline-offset-2">
+                            {c}
+                          </Link>
+                        ),
+                      })}
+                    </span>
+                  </label>
                   {error && <p className="mt-3 rounded-2xl border-[3px] border-edge bg-cherry p-3 font-bold text-white">{te.has(error) ? te(error) : te("generic")}</p>}
-                  <button className="btn btn-primary mt-auto h-14 w-full shrink-0 text-xl md:mt-6" disabled={!canSubmit || busy}>
+                  <button className="btn btn-primary mt-3 h-14 w-full shrink-0 text-xl" disabled={!canSubmit || busy} title={agreed ? undefined : t("agreeNeeded")}>
                     {busy ? <Spinner className="size-6" /> : <Gift className="size-6" strokeWidth={2.5} />} {busy ? t("creating") : t("submit")}
                   </button>
                 </>

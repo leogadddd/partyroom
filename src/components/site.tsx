@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Avatar, AVATAR_IDS } from "@/components/avatars";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GAMES } from "@/lib/games";
 
 /** The website chrome shared by the home page and the game pages. */
 
@@ -60,19 +61,62 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const t = useTranslations("home");
+  const t = useTranslations("footer");
   const tc = useTranslations("common");
+  const tg = useTranslations("games");
+  const link = "text-sm font-semibold text-ink-soft transition-colors hover:text-ink sm:text-base";
+  const columns: { title: string; links: { href: string; label: string }[] }[] = [
+    { title: t("games"), links: GAMES.filter((g) => g.live).map((g) => ({ href: `/games/${g.id}`, label: tg(`${g.id}.name`) })) },
+    {
+      title: t("party"),
+      links: [
+        { href: "/create", label: t("create") },
+        { href: "/join", label: t("join") },
+        { href: "/#how", label: t("how") },
+      ],
+    },
+    {
+      title: t("legal"),
+      links: [
+        { href: "/terms", label: t("terms") },
+        { href: "/privacy", label: t("privacy") },
+      ],
+    },
+  ];
   return (
-    <footer className="border-t-[3px] border-edge bg-cream-deep">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-center md:flex-row md:px-8 md:text-left">
-        <p className="font-display text-xl font-bold">
-          {tc("brand")}
-          <span className="text-orange">.</span>
-        </p>
-        <p className="font-hand text-xl text-ink-soft">{t("footer")}</p>
-        <Link href="/mockups" className="chip bg-lilac">
-          <Sparkles className="size-4" /> {tc("screens")}
-        </Link>
+    <footer className="relative border-t-[3px] border-edge bg-cream-deep">
+      <div className="mx-auto grid max-w-6xl grid-cols-3 gap-x-4 gap-y-10 px-4 pt-12 pb-8 md:grid-cols-[1.4fr_repeat(3,1fr)] md:gap-x-10 md:px-8">
+        <div className="col-span-3 max-w-xs md:col-span-1">
+          <Link href="/" className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
+            <Avatar id="santa" size={40} alive={false} />
+            {tc("brand")}
+            <span className="-ml-2 text-orange">.</span>
+          </Link>
+          <p className="mt-3 font-semibold text-ink-soft">{t("tagline")}</p>
+          <Link href="/create" className="btn btn-sm btn-primary mt-5">
+            <Plus className="size-4" strokeWidth={3} /> {t("create")}
+          </Link>
+        </div>
+        {columns.map((col) => (
+          <nav key={col.title} aria-label={col.title} className="min-w-0">
+            <p className="label">{col.title}</p>
+            <ul className="mt-2 space-y-2">
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className={link}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="border-t-2 border-dashed border-edge/30">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-sm font-semibold text-ink-soft sm:flex-row md:px-8">
+          <p>{t("rights")}</p>
+          <p className="font-hand text-lg">{t("made")}</p>
+        </div>
       </div>
     </footer>
   );

@@ -18,7 +18,6 @@
     "addedByHost": "added by host",
     "live": "{count} live",
     "roomEnds": "Room ends {date, date, medium}",
-    "screens": "Screens",
     "keepPrivate": "This link is you. Keep it private.",
     "darkMode": "Switch to dark mode",
     "lightMode": "Switch to light mode",
@@ -49,8 +48,7 @@
     "games": "Games",
     "gamesNote": "more every week",
     "new": "new!",
-    "comingSoon": "coming soon",
-    "footer": "rooms vanish after 30 days. no accounts, ever."
+    "comingSoon": "coming soon"
   },
   "landing": {
     "navHow": "How it works",
@@ -89,8 +87,8 @@
     "gamesKicker": "one room, lots of games",
     "promise1Title": "No accounts, ever",
     "promise1Body": "No emails, no passwords. Your private link is your seat.",
-    "promise2Title": "Gone in 30 days",
-    "promise2Body": "Rooms and everything in them delete themselves.",
+    "promise2Title": "Made for the big screen",
+    "promise2Body": "Put the room on a TV: guests scan to join and watch the draw live.",
     "promise3Title": "Any phone, tablet or laptop",
     "promise3Body": "It's just a website. Nothing to install.",
     "ctaTitle": "Ready to party?",
@@ -155,7 +153,9 @@
     "side2": "Share the QR code or the room code",
     "side3": "Everyone plays on their own phone",
     "optional": "optional",
-    "passwordHint": "Guests joining by code or QR will need it."
+    "passwordHint": "Guests joining by code or QR will need it.",
+    "agree": "I agree to the <terms>Terms of use</terms> and <privacy>Privacy policy</privacy>.",
+    "agreeNeeded": "Tick the box to agree before creating the room."
   },
   "join": {
     "title": "Join a room",
@@ -188,7 +188,8 @@
     "sideBody": "Three quick steps and you're in. No app, no sign-up.",
     "side1": "Type the code from the host's screen",
     "side2": "Tell everyone your name",
-    "side3": "Pick your look"
+    "side3": "Pick your look",
+    "agreeNote": "By joining you agree to the <terms>Terms</terms> and <privacy>Privacy policy</privacy>."
   },
   "lobby": {
     "welcomeTitle": "You're in, {name}!",
@@ -381,8 +382,8 @@
     "titleLabel": "Wish {n}: what is it?",
     "linkLabel": "Wish {n}: link",
     "noteLabel": "Wish {n}: note",
-    "linkPlaceholder": "Link (optional) https://…",
-    "notePlaceholder": "Note: size, colour… (optional)",
+    "linkPlaceholder": "https://… (optional)",
+    "notePlaceholder": "Size, colour, anything helpful (optional)",
     "badUrl": "Links need to start with http:// or https://",
     "needTitle": "Add what it is first.",
     "filled": "{count}/3 filled",
@@ -397,7 +398,10 @@
     "emptyHidden": "They haven't added a wishlist yet",
     "emptyDue": "Wishlists are due {date}. Check back soon!",
     "emptyNoDue": "Check back soon!",
-    "hintAfter": "Your Secret Santa can see these right away. Links and notes are optional."
+    "hintAfter": "Your Secret Santa can see these right away. Links and notes are optional.",
+    "addLink": "Link",
+    "addNote": "Note",
+    "autoNote": "Your Santa sees it once you save."
   },
   "dashboard": {
     "title": "Wishlists",
@@ -928,6 +932,21 @@
     "galleryKicker": "real screens",
     "howKicker": "step by step",
     "breadcrumbGames": "Games",
-    "soonCta": "Coming soon"
+    "soonCta": "Coming soon",
+    "skip": "Skip",
+    "letsPlay": "Let's play!"
+  },
+  "footer": {
+    "tagline": "Party games and Secret Santa that run on everyone's phone. Free, no app, no sign-up.",
+    "games": "Games",
+    "party": "Party",
+    "create": "Create a room",
+    "join": "Join a room",
+    "how": "How it works",
+    "legal": "Legal",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "rights": "© Partyroom",
+    "made": "made for parties, not paperwork."
   }
 }

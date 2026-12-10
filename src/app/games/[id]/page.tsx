@@ -83,7 +83,7 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
   const icons = FEATURE_ICONS[game];
   const promises = [
     { icon: Users, color: "bg-pink", title: tl("promise1Title"), body: tl("promise1Body") },
-    { icon: Clock, color: "bg-lilac", title: tl("promise2Title"), body: tl("promise2Body") },
+    { icon: Tv, color: "bg-lilac", title: tl("promise2Title"), body: tl("promise2Body") },
     { icon: Smartphone, color: "bg-butter", title: tl("promise3Title"), body: tl("promise3Body") },
   ];
 
