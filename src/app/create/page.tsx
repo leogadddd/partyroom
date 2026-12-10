@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Eye, EyeOff, Gift, LockKeyhole } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Eye, EyeOff, Gift, LockKeyhole } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -24,12 +24,15 @@ type Created = {
 
 function CreateRoom() {
   const t = useTranslations("create");
-  const tg = useTranslations("games");
   const te = useTranslations("errors");
   const ts = useTranslations("setup");
   const router = useRouter();
   const params = useSearchParams();
-  const [game, setGame] = useState<string>(params.get("game") ?? "santa");
+  // A link can preselect a game, but only one you can actually start.
+  const [game, setGame] = useState<string>(() => {
+    const asked = params.get("game");
+    return GAMES.some((g) => g.live && g.id === asked) ? asked! : "santa";
+  });
   // Untouched name follows the game: "Secret Santa" or "Game night".
   const [typedName, setEventName] = useState<string | null>(null);
   const [hostPlays, setHostPlays] = useState(true);
@@ -121,32 +124,7 @@ function CreateRoom() {
               {step === 0 ? (
                 <>
                   <h2 className="mb-2 font-display text-2xl font-bold">{t("pickGame")}</h2>
-                  <div className="grid grid-cols-4 gap-2 pt-2 pb-3">
-                    {GAMES.map((g) => {
-                      const selected = game === g.id;
-                      return (
-                        <button
-                          key={g.id}
-                          type="button"
-                          disabled={!g.live}
-                          onClick={() => setGame(g.id)}
-                          aria-pressed={selected}
-                          className={`tile relative min-w-0 p-1.5 text-center ${g.tile} ${g.live ? "lift" : ""} disabled:opacity-50 ${selected ? "ring-4 ring-orange ring-offset-2 ring-offset-cream" : ""}`}
-                        >
-                          {selected && (
-                            <span className="absolute -top-2 -right-2 z-10 flex size-6 items-center justify-center rounded-full border-[3px] border-edge bg-orange text-white">
-                              <Check className="size-4" strokeWidth={4} />
-                            </span>
-                          )}
-                          <div className="flex justify-center">
-                            <Avatar id={g.avatar} size={48} tile={false} bob={selected} />
-                          </div>
-                          <p className="font-display text-xs leading-tight font-semibold break-words">{tg(`${g.id}.name`)}</p>
-                          {!g.live && <p className="font-hand text-xs">{t("soon")}</p>}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <GameCarousel value={game} onChange={setGame} />
                   <label htmlFor="event" className="label mt-2">
                     {t("eventName")}
                   </label>
@@ -215,6 +193,118 @@ function CreateRoom() {
 
       <SaveHostLinkSheet hostToken={created?.hostToken ?? null} code={created?.code} onOpen={(h) => router.push(`/h/${h}`)} />
     </Phone>
+  );
+}
+
+/** Only games you can start today; the rest are on the landing page as "soon". */
+const PICKABLE = GAMES.filter((g) => g.live);
+
+/**
+ * One big game at a time, with its neighbours peeking in at the sides.
+ * Arrows, dots, swipes and the arrow keys all move it; the centre one is picked.
+ */
+function GameCarousel({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const t = useTranslations("create");
+  const tg = useTranslations("games");
+  const index = Math.max(0, PICKABLE.findIndex((g) => g.id === value));
+  const [dir, setDir] = useState(1);
+  const n = PICKABLE.length;
+  const at = (i: number) => PICKABLE[((i % n) + n) % n];
+  const g = at(index);
+
+  function go(step: number) {
+    setDir(step);
+    onChange(at(index + step).id);
+  }
+
+  const arrow = "icon-btn z-10 size-11 shrink-0 bg-white disabled:opacity-40";
+  return (
+    <div
+      className="shrink-0 pt-1 pb-3"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={t("pickGame")}
+      onKeyDown={(e) => {
+        const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        go(step);
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <button type="button" className={arrow} onClick={() => go(-1)} aria-label={t("prevGame")}>
+          <ChevronLeft className="size-6" strokeWidth={3} />
+        </button>
+
+        <div className="relative h-52 min-w-0 flex-1">
+          {/* Neighbours peeking in, so it's clear there's more to see. */}
+          {[-1, 1].map((side) => {
+            const nb = at(index + side);
+            return (
+              <button
+                key={`${side}-${nb.id}`}
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                onClick={() => go(side)}
+                className={`tile absolute top-1/2 flex h-36 w-24 -translate-y-1/2 items-center justify-center opacity-60 ${nb.tile} ${side < 0 ? "left-0 -rotate-6" : "right-0 rotate-6"}`}
+              >
+                <Avatar id={nb.avatar} size={56} tile={false} alive={false} />
+              </button>
+            );
+          })}
+
+          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+            <motion.div
+              key={g.id}
+              custom={dir}
+              variants={{
+                enter: (d: number) => ({ x: d * 120, opacity: 0, scale: 0.85, rotate: d * 6 }),
+                center: { x: 0, opacity: 1, scale: 1, rotate: 0 },
+                exit: (d: number) => ({ x: d * -120, opacity: 0, scale: 0.85, rotate: d * -6 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ type: "spring", stiffness: 320, damping: 28 }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.5}
+              onDragEnd={(_, info) => {
+                if (info.offset.x < -50 || info.velocity.x < -400) go(1);
+                else if (info.offset.x > 50 || info.velocity.x > 400) go(-1);
+              }}
+              className={`tile absolute inset-y-0 left-1/2 flex w-[min(15rem,100%-3rem)] -translate-x-1/2 cursor-grab touch-pan-y flex-col items-center justify-center px-3 text-center active:cursor-grabbing ${g.tile}`}
+              aria-live="polite"
+            >
+              <Avatar id={g.avatar} size={104} tile={false} bob />
+              <p className="mt-1 font-display text-2xl leading-tight font-bold">{tg(`${g.id}.name`)}</p>
+              <p className="text-sm font-semibold text-ink-soft">{tg(`${g.id}.blurb`)}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <button type="button" className={arrow} onClick={() => go(1)} aria-label={t("nextGame")}>
+          <ChevronRight className="size-6" strokeWidth={3} />
+        </button>
+      </div>
+
+      <div className="mt-3 flex justify-center gap-2">
+        {PICKABLE.map((x, i) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => {
+              setDir(i > index ? 1 : -1);
+              onChange(x.id);
+            }}
+            aria-label={tg(`${x.id}.name`)}
+            aria-current={i === index}
+            className={`h-3 rounded-full border-2 border-edge transition-all ${i === index ? "w-7 bg-orange" : "w-3 bg-white"}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 

@@ -133,7 +133,8 @@
   "create": {
     "title": "New room",
     "pickGame": "Pick a game",
-    "soon": "soon",
+    "prevGame": "Previous game",
+    "nextGame": "Next game",
     "eventName": "Event name",
     "eventNameDefault": "Secret Santa",
     "counter": "{count}/{max}",
