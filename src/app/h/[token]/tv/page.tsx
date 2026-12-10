@@ -5,7 +5,7 @@ import { ExternalLink, EyeOff, Gamepad2, LockKeyhole, Maximize, Play, Smartphone
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QRCodeSVG } from "qrcode.react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Avatar } from "@/components/avatars";
 import { DrawAnimation } from "@/components/DrawAnimation";
 import { ToolStage } from "@/components/tools/ToolStage";
@@ -61,6 +61,39 @@ function useArrivals(players: PublicPlayer[] | undefined) {
     setTimeout(() => setArrivals((a) => a.filter((x) => !fresh.includes(x))), 3000);
   }, [players]);
   return arrivals;
+}
+
+/**
+ * The TV is laid out once on a fixed canvas, then scaled to the window, so it
+ * looks the same full screen, in a browser window with its bars, or on a 4K TV.
+ * The canvas keeps the window's shape (no letterboxing): only its scale changes.
+ * Fixed overlays must stay outside, since a transform re-anchors `fixed`.
+ */
+const CANVAS = { w: 1600, h: 960 };
+function subscribeResize(cb: () => void) {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+}
+function FitCanvas({ children }: { children: ReactNode }) {
+  const size = useSyncExternalStore(
+    subscribeResize,
+    () => `${window.innerWidth}x${window.innerHeight}`,
+    () => `${CANVAS.w}x${CANVAS.h}`,
+  );
+  const [vw, vh] = size.split("x").map(Number);
+  const scale = Math.min(vw / CANVAS.w, vh / CANVAS.h);
+  return (
+    <div className="absolute inset-0 z-10 overflow-hidden">
+      <div style={{ width: vw / scale, height: vh / scale, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{children}</div>
+    </div>
+  );
+}
+
+/** Fewer, bigger faces while the room is small; more, smaller ones as it fills up. */
+function crowd(n: number) {
+  if (n <= 10) return { size: 128, cols: "grid-cols-5", text: "text-2xl" };
+  if (n <= 18) return { size: 96, cols: "grid-cols-6", text: "text-xl" };
+  return { size: 72, cols: "grid-cols-8", text: "text-lg" };
 }
 
 function TvScreen() {
@@ -125,7 +158,7 @@ function TvScreen() {
   }
 
   return (
-    <main className="relative min-h-dvh overflow-hidden">
+    <main className="relative h-dvh overflow-hidden">
       <MovingBackground />
       {/* While guests are scanning, reactions keep to the right of the QR card. */}
       <ReactionFloats floats={reactions.floats} big range={lobby ? [48, 96] : [4, 96]} />
@@ -158,20 +191,21 @@ function TvScreen() {
         </button>
       </div>
 
-      <div className="relative z-10 flex min-h-dvh flex-col p-8 lg:p-12">
+      <FitCanvas>
+      <div className="flex h-full flex-col p-12">
         <div className="flex flex-wrap items-end gap-4 pr-32">
-          <h1 className="font-display text-6xl leading-none font-bold lg:text-8xl">{room.eventName}</h1>
+          <h1 className="font-display text-8xl leading-none font-bold">{room.eventName}</h1>
           <Sticker tilt={-5} className="mb-2 text-2xl">
             {tool ? tg(`${tool}.name`) : t("secret")}
           </Sticker>
         </div>
 
-        <div className="mt-10 grid flex-1 items-start gap-10 lg:grid-cols-[auto_1fr]">
+        <div className="mt-10 grid min-h-0 flex-1 grid-cols-[auto_1fr] grid-rows-[minmax(0,1fr)] gap-12">
           <motion.section
             initial={{ rotate: -2 }}
             animate={{ rotate: [-2, 1.5, -2] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-            className="card relative flex flex-col items-center bg-sky p-8 lg:p-10"
+            className="card relative flex flex-col items-center self-start bg-sky p-10"
           >
             {lobby ? (
               <>
@@ -179,7 +213,7 @@ function TvScreen() {
                   {t("joinTitle")}
                 </Sticker>
                 <div className="qr-paper rounded-3xl border-[4px] border-edge p-5 shadow-pop">
-                  <QRCodeSVG value={joinUrl} size={300} fgColor="#231b16" />
+                  <QRCodeSVG value={joinUrl} size={280} fgColor="#231b16" />
                 </div>
                 <p className="mt-6 text-2xl font-bold">{t("scan", { site: new URL(origin).host })}</p>
                 <p className="font-display text-8xl font-bold tracking-wider">{room.code}</p>
@@ -199,8 +233,8 @@ function TvScreen() {
           </motion.section>
 
           {tool ? (
-            <section className="min-w-0">
-              <div className="card h-[62vh] bg-white/80 p-6 backdrop-blur">
+            <section className="flex h-full min-h-0 min-w-0 flex-col">
+              <div className="card min-h-0 flex-1 bg-white/80 p-6 backdrop-blur">
                 <ToolStage tool={tool} play={view.details.play ?? null} big who={(by) => (by === "host" ? tt("host") : (players.find((p) => p.id === by)?.name ?? null))} />
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -214,11 +248,11 @@ function TvScreen() {
               </div>
             </section>
           ) : (
-          <section className="min-w-0">
-            <p className="mb-6 font-display text-4xl font-semibold">
+          <section className="flex h-full min-h-0 min-w-0 flex-col">
+            <p className="mb-6 shrink-0 font-display text-4xl font-semibold">
               {players.length ? t("here", { count: players.length }) : t("empty")}
             </p>
-            <div className="grid grid-cols-3 gap-6 xl:grid-cols-5">
+            <div className={`grid min-h-0 content-start gap-6 overflow-y-auto px-3 pt-2 pb-4 [scrollbar-width:none] ${crowd(players.length).cols}`}>
               <AnimatePresence>
                 {players.map((p, i) => (
                   <motion.div
@@ -231,9 +265,9 @@ function TvScreen() {
                     className="flex flex-col items-center"
                   >
                     <div style={{ rotate: `${((i * 37) % 9) - 4}deg` }}>
-                      <Avatar id={p.avatar} size={128} bob />
+                      <Avatar id={p.avatar} size={crowd(players.length).size} bob />
                     </div>
-                    <p className="mt-2 max-w-full truncate rounded-xl border-[3px] border-edge bg-white px-3 font-display text-2xl font-semibold shadow-pop-sm">{p.name}</p>
+                    <p className={`mt-2 max-w-full truncate rounded-xl border-[3px] border-edge bg-white px-3 font-display font-semibold shadow-pop-sm ${crowd(players.length).text}`}>{p.name}</p>
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -242,12 +276,13 @@ function TvScreen() {
           )}
         </div>
 
-        <div className="mt-8 flex items-center justify-center gap-3 font-display text-2xl font-semibold">
+        <div className="mt-8 flex shrink-0 items-center justify-center gap-3 font-display text-2xl font-semibold">
           <span className="rounded-full border-[3px] border-edge bg-white px-5 py-2 shadow-pop-sm">
             {t("reactHint")} <span className="ml-2 tracking-widest">{REACTIONS.slice(0, 4).join("")}</span>
           </span>
         </div>
       </div>
+      </FitCanvas>
 
       {/* Join bubbles */}
       <div className="pointer-events-none fixed bottom-24 left-8 z-30 flex flex-col gap-3">

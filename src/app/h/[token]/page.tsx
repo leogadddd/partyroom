@@ -243,8 +243,8 @@ function HostDashboard() {
         ))}
       </div>
 
-      <div className={`flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-10 ${lobby ? "pb-20" : ""}`}>
-        <div className={`${tab === "people" ? "hidden lg:block" : ""} min-h-0 flex-1 overflow-y-auto pt-3 lg:pr-2`}>
+      <div className={`flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 ${lobby ? "pb-20" : ""}`}>
+        <div className={`${tab === "people" ? "hidden lg:block" : ""} -mx-3 min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-2 lg:pr-5`}>
           <div className={`${tab === "invite" ? "grid" : "hidden lg:grid"} grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)]`}>
             {lobby ? (
               <section className="card relative flex items-center gap-4 bg-sky p-4">
@@ -301,7 +301,7 @@ function HostDashboard() {
           </div>
         </div>
 
-        <div className={`${tab === "people" ? "" : "hidden lg:block"} min-h-0 flex-1 overflow-y-auto pt-3`}>
+        <div className={`${tab === "people" ? "" : "hidden lg:block"} -mx-3 min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-2`}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-2xl font-semibold">
               {t("players")} <span className="text-ink-soft">{players.length}</span>

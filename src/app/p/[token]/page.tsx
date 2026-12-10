@@ -211,7 +211,7 @@ function PlayerPage() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+      <div className="-mx-3 min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-3">
         {!drawn ? (
           <div className="flex h-full flex-col gap-4">
             <section className="flex min-h-0 flex-1 flex-col">
@@ -221,7 +221,7 @@ function PlayerPage() {
                   <span className="size-2.5 animate-pulse rounded-full bg-leaf" /> {tc("live", { count: players.length })}
                 </span>
               </div>
-              <div className="grid min-h-0 grid-cols-4 content-start gap-3 overflow-y-auto pt-1 sm:grid-cols-6">
+              <div className="-mx-2 grid min-h-0 grid-cols-4 content-start gap-3 overflow-y-auto px-2 pt-1 pb-2 sm:grid-cols-6">
                 <AnimatePresence>
                   {players.map((p) => (
                     <motion.div

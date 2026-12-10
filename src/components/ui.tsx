@@ -135,10 +135,11 @@ const WIDTHS = {
 /**
  * `fit` makes the screen exactly one screen tall with no page scroll: lay the
  * content out in a column and let a single area flex (or scroll inside itself).
+ * If a short screen still can't fit it all, the page scrolls rather than clipping.
  */
 export function Phone({ children, className = "", size = "sm", fit = false }: { children: ReactNode; className?: string; size?: keyof typeof WIDTHS; fit?: boolean }) {
   return (
-    <main className={`mx-auto w-full px-4 md:px-8 ${fit ? "flex h-dvh flex-col overflow-hidden pb-4" : "flex-1 pb-28"} ${WIDTHS[size]} ${className}`}>{children}</main>
+    <main className={`mx-auto w-full px-4 md:px-8 ${fit ? "flex h-dvh flex-col overflow-x-hidden overflow-y-auto pb-4" : "flex-1 pb-28"} ${WIDTHS[size]} ${className}`}>{children}</main>
   );
 }
 
