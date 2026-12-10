@@ -533,20 +533,32 @@ async function rulesOf(roomId: string): Promise<HostRule[]> {
   return out;
 }
 
-/** One person can't draw one or more others: b is an id or a list of ids. */
+/**
+ * Everyone in a can't draw anyone in b (and the reverse when both). a and b are
+ * each one id or a list, so a whole group is ruled out in one go.
+ */
 export async function hostAddRule(hostToken: string, input: { a?: unknown; b?: unknown; both?: unknown }) {
   const room = await roomByHostToken(hostToken);
   lobbyOnly(room);
-  const { a } = input;
-  const bs = [...new Set(Array.isArray(input.b) ? input.b : [input.b])];
-  if (typeof a !== "string" || !bs.length || bs.length > MAX_PLAYERS || bs.some((b) => typeof b !== "string" || b === a)) throw new AppError("bad_rule", 400);
-  const players = await playersOf(room.id);
-  const ids = new Set(players.map((p) => p.id));
-  if (!ids.has(a) || bs.some((b) => !ids.has(b as string))) throw new AppError("player_not_found", 404);
-  const rows = (bs as string[]).flatMap((b) => [
-    { room_id: room.id, giver_id: a, receiver_id: b },
-    ...(input.both === true ? [{ room_id: room.id, giver_id: b, receiver_id: a }] : []),
-  ]);
+  const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v : [v])];
+  const as = ids(input.a);
+  const bs = ids(input.b);
+  const valid = (l: unknown[]) => l.length > 0 && l.length <= MAX_PLAYERS && l.every((x) => typeof x === "string");
+  if (!valid(as) || !valid(bs)) throw new AppError("bad_rule", 400);
+  const players = new Set((await playersOf(room.id)).map((p) => p.id));
+  if ([...as, ...bs].some((x) => !players.has(x as string))) throw new AppError("player_not_found", 404);
+  const keys = new Set<string>();
+  for (const a of as as string[])
+    for (const b of bs as string[]) {
+      if (a === b) continue;
+      keys.add(`${a}>${b}`);
+      if (input.both === true) keys.add(`${b}>${a}`);
+    }
+  if (!keys.size) throw new AppError("bad_rule", 400);
+  const rows = [...keys].map((k) => {
+    const [giver_id, receiver_id] = k.split(">");
+    return { room_id: room.id, giver_id, receiver_id };
+  });
   const { error } = await db().from("exclusions").upsert(rows, { onConflict: "room_id,giver_id,receiver_id", ignoreDuplicates: true });
   if (error) throw error;
   await pingRoom(room.id);

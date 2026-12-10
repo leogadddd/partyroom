@@ -172,12 +172,15 @@ export function Sheet({
   title,
   children,
   dismissible = true,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
   children: ReactNode;
   dismissible?: boolean;
+  /** lg: a wider sheet for pickers that need room. */
+  size?: "md" | "lg";
 }) {
   const t = useTranslations("common");
   useEffect(() => {
@@ -195,7 +198,7 @@ export function Sheet({
           <motion.div
             role="dialog"
             aria-modal
-            className="card relative m-3 max-h-[88dvh] w-full max-w-md overflow-y-auto bg-cream p-5"
+            className={`card relative m-3 max-h-[88dvh] w-full ${size === "lg" ? "max-w-3xl sm:p-7" : "max-w-md"} overflow-y-auto bg-cream p-5`}
             initial={{ y: 60, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 60, opacity: 0 }}

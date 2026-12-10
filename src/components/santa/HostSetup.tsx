@@ -404,37 +404,38 @@ export function PlayerQrSheet({ player, link, onClose }: { player: HostPlayer | 
 
 /* ---------- rules ---------- */
 
-function Picker({ players, value, onPick, exclude }: { players: HostPlayer[]; value: string | null; onPick: (id: string) => void; exclude?: string | null }) {
+/** A wrapping grid of faces; any number can be picked. People on the other side are greyed out. */
+function GroupPicker({
+  title,
+  players,
+  value,
+  onChange,
+  taken,
+  tone,
+}: {
+  title: string;
+  players: HostPlayer[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+  /** Picked on the other side: can't also be here. */
+  taken: string[];
+  tone: string;
+}) {
+  const t = useTranslations("setup");
+  const free = players.filter((p) => !taken.includes(p.id));
+  const allOn = free.length > 0 && free.every((p) => value.includes(p.id));
   return (
-    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pt-1 pb-2" role="radiogroup">
-      {players
-        .filter((p) => p.id !== exclude)
-        .map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="radio"
-            aria-checked={value === p.id}
-            aria-label={p.name}
-            onClick={() => onPick(p.id)}
-            className={`flex w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-xl p-1 transition-colors ${value === p.id ? "bg-orange/25" : ""}`}
-          >
-            <Avatar id={p.avatar} size={48} ring={value === p.id} alive={false} />
-            <span className="w-full truncate text-center text-xs font-bold">{p.name}</span>
-          </button>
-        ))}
-    </div>
-  );
-}
-
-/** Same row of faces, but any number can be picked. */
-function MultiPicker({ players, value, onChange, exclude }: { players: HostPlayer[]; value: string[]; onChange: (ids: string[]) => void; exclude?: string | null }) {
-  return (
-    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pt-1 pb-2" role="group">
-      {players
-        .filter((p) => p.id !== exclude)
-        .map((p) => {
+    <div className={`flex min-w-0 flex-col rounded-2xl border-[3px] border-edge p-3 ${tone}`}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="font-display text-lg font-semibold">{title}</p>
+        <button type="button" className="rounded-lg px-2 py-0.5 text-sm font-bold underline-offset-2 hover:underline" onClick={() => onChange(allOn ? [] : free.map((p) => p.id))}>
+          {allOn ? t("ruleClear") : t("ruleAll")}
+        </button>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1" role="group" aria-label={title}>
+        {players.map((p) => {
           const on = value.includes(p.id);
+          const off = taken.includes(p.id);
           return (
             <button
               key={p.id}
@@ -442,29 +443,43 @@ function MultiPicker({ players, value, onChange, exclude }: { players: HostPlaye
               role="checkbox"
               aria-checked={on}
               aria-label={p.name}
+              disabled={off}
               onClick={() => onChange(on ? value.filter((id) => id !== p.id) : [...value, p.id])}
-              className={`flex w-[4.25rem] shrink-0 flex-col items-center gap-1 rounded-xl p-1 transition-colors ${on ? "bg-orange/25" : ""}`}
+              className={`relative flex flex-col items-center gap-1 rounded-xl p-1.5 transition ${on ? "bg-white shadow-pop-sm ring-[3px] ring-edge" : "hover:bg-white/60"} ${off ? "opacity-30" : ""}`}
             >
-              <Avatar id={p.avatar} size={48} ring={on} alive={false} />
+              <Avatar id={p.avatar} size={52} alive={false} />
+              {on && (
+                <span className="absolute top-0.5 right-1 flex size-5 items-center justify-center rounded-full border-2 border-edge bg-mint">
+                  <Check className="size-3" strokeWidth={4} />
+                </span>
+              )}
               <span className="w-full truncate text-center text-xs font-bold">{p.name}</span>
             </button>
           );
         })}
+      </div>
+      <p className="mt-auto pt-2 text-sm font-semibold text-ink-soft">{value.length ? names(players, value) : t("rulePickSome")}</p>
     </div>
   );
 }
 
+const names = (players: HostPlayer[], ids: string[]) => {
+  const n = ids.map((id) => players.find((p) => p.id === id)?.name ?? "?");
+  return n.length > 3 ? `${n.slice(0, 3).join(", ")} +${n.length - 3}` : n.join(", ");
+};
+
 export function RuleSheet({ open, onClose, token, players, onAdded }: { open: boolean; onClose: () => void; token: string; players: HostPlayer[]; onAdded: () => void }) {
   const t = useTranslations("setup");
   const errText = useErr();
-  const [a, setA] = useState<string | null>(null);
+  const [a, setA] = useState<string[]>([]);
   const [b, setB] = useState<string[]>([]);
   const [both, setBoth] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pairs = a.length * b.length;
 
   async function add() {
-    if (!a || !b.length) return;
+    if (!pairs) return;
     setBusy(true);
     setError(null);
     const res = await api(`/api/h/${token}/rules`, { method: "POST", body: { a, b, both } });
@@ -473,32 +488,54 @@ export function RuleSheet({ open, onClose, token, players, onAdded }: { open: bo
     onAdded();
   }
 
+  const modes = [
+    { both: true, icon: ArrowLeftRight, title: t("ruleModeApart"), hint: t("ruleModeApartHint") },
+    { both: false, icon: ArrowRight, title: t("ruleModeOneWay"), hint: t("ruleModeOneWayHint") },
+  ];
+  const Arrow = both ? ArrowLeftRight : ArrowRight;
+
   return (
-    <Sheet open={open} onClose={onClose} title={t("ruleTitle")}>
-      <p className="label">{t("ruleWho")}</p>
-      <Picker
-        players={players}
-        value={a}
-        onPick={(id) => {
-          setA(id);
-          setB(b.filter((x) => x !== id));
-        }}
-      />
-      <div className="mt-2 flex items-baseline justify-between gap-3">
-        <p className="label">{t("ruleCantDraw")}</p>
-        <p className="text-xs font-bold text-ink-soft">{t("rulePickMany")}</p>
+    <Sheet open={open} onClose={onClose} title={t("ruleTitle")} size="lg">
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("ruleTitle")}>
+        {modes.map((m) => {
+          const on = both === m.both;
+          return (
+            <button
+              key={String(m.both)}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setBoth(m.both)}
+              className={`flex items-start gap-3 rounded-2xl border-[3px] border-edge p-3 text-left transition ${on ? "bg-butter shadow-pop-sm" : "bg-white opacity-70 hover:opacity-100"}`}
+            >
+              <m.icon className="mt-0.5 size-6 shrink-0 text-cherry" strokeWidth={3} />
+              <span>
+                <span className="block font-bold">{m.title}</span>
+                <span className="block text-sm font-semibold text-ink-soft">{m.hint}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <MultiPicker players={players} value={b} onChange={setB} exclude={a} />
-      <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl border-[3px] border-edge bg-white p-3">
-        <div>
-          <p className="font-bold">{t("bothWays")}</p>
-          <p className="text-sm font-semibold text-ink-soft">{t("bothWaysHint")}</p>
+
+      <div className="mt-4 grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+        <GroupPicker title={both ? t("ruleSideA") : t("ruleWho")} players={players} value={a} onChange={setA} taken={b} tone="bg-sky/40" />
+        <div className="flex items-center justify-center">
+          <span className="flex size-11 items-center justify-center rounded-full border-[3px] border-edge bg-white shadow-pop-sm">
+            <Arrow className="size-5 rotate-90 text-cherry sm:rotate-0" strokeWidth={3} />
+          </span>
         </div>
-        <Toggle on={both} onChange={setBoth} label={t("bothWays")} />
+        <GroupPicker title={both ? t("ruleSideB") : t("ruleCantDraw")} players={players} value={b} onChange={setB} taken={a} tone="bg-pink/30" />
       </div>
-      {error && <p className="mt-3 text-sm font-bold text-cherry">{errText(error)}</p>}
-      <button type="button" className="btn btn-primary mt-4 w-full" disabled={!a || !b.length || busy} onClick={add}>
-        {busy ? <Spinner /> : <Plus className="size-5" strokeWidth={3} />} {t("addRuleButton", { count: Math.max(b.length, 1) })}
+
+      <p className="mt-4 text-center font-semibold">
+        {pairs
+          ? t(both ? "ruleSummaryApart" : "ruleSummaryOneWay", { a: names(players, a), b: names(players, b) })
+          : t("ruleSummaryEmpty")}
+      </p>
+      {error && <p className="mt-3 text-center text-sm font-bold text-cherry">{errText(error)}</p>}
+      <button type="button" className="btn btn-primary mt-3 w-full" disabled={!pairs || busy} onClick={add}>
+        {busy ? <Spinner /> : <Plus className="size-5" strokeWidth={3} />} {t("addRuleButton", { count: Math.max(pairs, 1) })}
       </button>
     </Sheet>
   );
